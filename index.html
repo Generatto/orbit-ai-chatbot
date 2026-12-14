@@ -346,7 +346,7 @@ input[type=range]{width:100%;accent-color:var(--orange);height:4px;background:va
           <span class="mono-label">ENGINE STATUS</span>
           <span class="insp-val" id="insp-mode">DEMO</span>
         </div>
-        <div style="font-family:var(--mono);font-size:11px;word-break:break-all;color:var(--ink-muted)" id="insp-model">llama-3.3-70b-versatile</div>
+        <div style="font-family:var(--mono);font-size:11px;word-break:break-all;color:var(--ink-muted)" id="insp-model">openai/gpt-oss-120b</div>
       </div>
 
       <div class="insp-sec">
@@ -429,7 +429,7 @@ input[type=range]{width:100%;accent-color:var(--orange);height:4px;background:va
       </div>
       <div>
         <label class="field-label" for="cfg-model">MODEL IDENTIFIER</label>
-        <input type="text" id="cfg-model" class="field-input" value="llama-3.3-70b-versatile" placeholder="llama-3.3-70b-versatile">
+        <input type="text" id="cfg-model" class="field-input" value="openai/gpt-oss-120b" placeholder="openai/gpt-oss-120b">
       </div>
     </div>
     <div class="modal-foot">
@@ -546,7 +546,7 @@ input[type=range]{width:100%;accent-color:var(--orange);height:4px;background:va
             "#### 1. Connect Live Inference (BYOK)",
             "- Click **SETTINGS** in the top bar (or press `Ctrl/Cmd + K` and select *Open Settings*).",
             "- Paste your Groq API key (`gsk_...`). Your key is saved **only** in `localStorage` and sent directly to `api.groq.com`.",
-            "- The default model is `llama-3.3-70b-versatile`, editable at any time.",
+            "- The default model is `openai/gpt-oss-120b`, editable at any time.",
             "",
             "#### 2. Precision Features",
             "> Every control on this sheet is functional: Markdown export, text file attachments, voice dictation, speech synthesis, turn editing, regeneration, and live parameter tuning.",
@@ -570,7 +570,7 @@ input[type=range]{width:100%;accent-color:var(--orange);height:4px;background:va
     return {
       theme: "paper",
       apiKey: "",
-      model: "llama-3.3-70b-versatile",
+      model: "openai/gpt-oss-120b",
       personaKey: "analyst",
       customPrompt: PERSONAS.analyst.prompt,
       temperature: 0.7,
@@ -727,7 +727,7 @@ input[type=range]{width:100%;accent-color:var(--orange);height:4px;background:va
     pill.classList.toggle("live", isLive);
     $("mode-label").textContent = isLive ? "LIVE // GROQ" : "DEMO MODE";
     $("insp-mode").textContent = isLive ? "LIVE" : "DEMO";
-    $("insp-model").textContent = isLive ? (state.model || "llama-3.3-70b-versatile") : "local-demo-engine";
+    $("insp-model").textContent = isLive ? (state.model || "openai/gpt-oss-120b") : "local-demo-engine";
 
     $("rng-temp").value = state.temperature;
     $("val-temp").textContent = Number(state.temperature).toFixed(2);
@@ -887,7 +887,7 @@ input[type=range]{width:100%;accent-color:var(--orange);height:4px;background:va
         "3. **Week 3 — Editorial Tools**: Add safe Markdown parser, code copy hooks, and Markdown export.",
         "4. **Week 4 — Accessibility & Audit**: Keyboard palette (`Cmd/Ctrl+K`), contrast checks, zero external requests.",
         "",
-        "> Running in **DEMO MODE**. Add a Groq API key in **SETTINGS** for live `llama-3.3-70b-versatile` generation."
+        "> Running in **DEMO MODE**. Add a Groq API key in **SETTINGS** for live `openai/gpt-oss-120b` generation."
       ].join("\n");
     } else if (lower.includes("sse") || lower.includes("websocket") || lower.includes("debounce") || lower.includes("code") || lower.includes("javascript")) {
       reply = [
@@ -960,7 +960,7 @@ input[type=range]{width:100%;accent-color:var(--orange);height:4px;background:va
         "Authorization": "Bearer " + state.apiKey.trim()
       },
       body: JSON.stringify({
-        model: (state.model || "llama-3.3-70b-versatile").trim(),
+        model: (state.model || "openai/gpt-oss-120b").trim(),
         messages: apiMessages,
         temperature: Number(state.temperature),
         top_p: Number(state.topP),
@@ -1208,7 +1208,7 @@ input[type=range]{width:100%;accent-color:var(--orange);height:4px;background:va
 
   function openSettings() {
     $("cfg-api-key").value = state.apiKey || "";
-    $("cfg-model").value = state.model || "llama-3.3-70b-versatile";
+    $("cfg-model").value = state.model || "openai/gpt-oss-120b";
     $("settings-modal").classList.add("open");
     $("cfg-api-key").focus();
   }
@@ -1284,7 +1284,7 @@ input[type=range]{width:100%;accent-color:var(--orange);height:4px;background:va
   });
   $("btn-save-settings").addEventListener("click", () => {
     state.apiKey = $("cfg-api-key").value.trim();
-    state.model = $("cfg-model").value.trim() || "llama-3.3-70b-versatile";
+    state.model = $("cfg-model").value.trim() || "openai/gpt-oss-120b";
     saveState();
     syncChrome();
     $("settings-modal").classList.remove("open");
