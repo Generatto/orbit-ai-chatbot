@@ -1,0 +1,3034 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="paper">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ORBIT/01 — Precision Editorial Instrument</title>
+<style>
+:root{
+  --bg:#f4f1ea;
+  --bg-2:#ece7dd;
+  --bg-elev:#f9f7f2;
+  --ink:#141413;
+  --ink-muted:#5c5a54;
+  --ink-faint:#8b877d;
+  --rule:#141413;
+  --rule-soft:rgba(20,20,19,.2);
+  --rule-hair:rgba(20,20,19,.12);
+  --orange:#e84912;
+  --orange-ink:#ffffff;
+  --blue:#1254e6;
+  --blue-soft:rgba(18,84,230,.08);
+  --orange-soft:rgba(232,73,18,.08);
+  --code-bg:#ebe6dc;
+  --serif:Georgia,"Times New Roman",Times,serif;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  --focus:2px solid var(--blue);
+}
+[data-theme="ink"]{
+  --bg:#121210;
+  --bg-2:#1a1916;
+  --bg-elev:#171714;
+  --ink:#ede9df;
+  --ink-muted:#a39e92;
+  --ink-faint:#6e6a61;
+  --rule:#ede9df;
+  --rule-soft:rgba(237,233,223,.22);
+  --rule-hair:rgba(237,233,223,.12);
+  --orange:#f2551f;
+  --orange-ink:#121210;
+  --blue:#4a83ff;
+  --blue-soft:rgba(74,131,255,.12);
+  --orange-soft:rgba(242,85,31,.12);
+  --code-bg:#1e1d19;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit;background:transparent;border:0;border-radius:0}
+button{cursor:pointer}
+:focus-visible{outline:var(--focus);outline-offset:1px}
+::selection{background:var(--orange);color:var(--orange-ink)}
+
+/* Shell Grid */
+.app{display:grid;grid-template-rows:auto 1fr;height:100dvh;overflow:hidden;position:relative}
+.topbar{display:grid;grid-template-columns:250px 1fr 290px;border-bottom:1px solid var(--rule);background:var(--bg);z-index:20}
+.topbar-cell{padding:8px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.topbar-cell+.topbar-cell{border-left:1px solid var(--rule-soft)}
+.masthead-wrap{display:flex;align-items:baseline;gap:14px;min-width:0}
+.masthead{font-family:var(--serif);font-weight:400;font-size:clamp(26px,3vw,38px);letter-spacing:-0.03em;line-height:0.95;margin:0;white-space:nowrap}
+.masthead span{color:var(--orange);font-style:italic}
+.folio-meta{display:flex;flex-wrap:wrap;gap:10px;font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-muted)}
+.mono-label{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-muted)}
+.crosshair{font-family:var(--mono);font-size:11px;color:var(--ink-faint);user-select:none}
+
+.status-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 7px;border:1px solid var(--rule-soft);font-family:var(--mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}
+.status-dot{width:6px;height:6px;background:var(--orange);display:inline-block}
+.status-pill.live .status-dot{background:var(--blue)}
+
+.btn-micro{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border:1px solid var(--rule-soft);background:transparent;transition:background .12s,border-color .12s}
+.btn-micro:hover{border-color:var(--rule);background:var(--bg-2)}
+.btn-micro.active{border-color:var(--rule);background:var(--ink);color:var(--bg)}
+.btn-micro.orange{border-color:var(--orange);color:var(--orange)}
+.btn-micro.orange:hover{background:var(--orange);color:var(--orange-ink)}
+.btn-micro.blue{border-color:var(--blue);color:var(--blue)}
+.btn-micro.blue:hover{background:var(--blue);color:#fff}
+
+.workspace{display:grid;grid-template-columns:250px 1fr 290px;min-height:0;overflow:hidden;position:relative}
+
+/* Left Rail: TOC */
+.rail-left{border-right:1px solid var(--rule);display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+.rail-head{padding:10px 14px;border-bottom:1px solid var(--rule-soft);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.search-box{padding:8px 14px;border-bottom:1px solid var(--rule-soft);display:flex;align-items:center;gap:6px}
+.search-box input{width:100%;font-family:var(--mono);font-size:11px;padding:4px 0;border-bottom:1px solid transparent}
+.search-box input:focus{outline:none;border-bottom-color:var(--rule)}
+.search-box input::placeholder{color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em}
+.toc-list{flex:1;overflow-y:auto;padding:4px 0}
+.toc-item{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:start;padding:10px 14px;border-bottom:1px solid var(--rule-hair);cursor:pointer;position:relative;transition:background .1s}
+.toc-item:hover{background:var(--bg-2)}
+.toc-item.active{background:var(--bg-2)}
+.toc-item.active::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--orange)}
+.toc-idx{font-family:var(--mono);font-size:10px;color:var(--ink-faint);padding-top:2px}
+.toc-item.active .toc-idx{color:var(--orange);font-weight:700}
+.toc-title{font-family:var(--serif);font-size:14px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toc-meta{font-family:var(--mono);font-size:9px;color:var(--ink-faint);letter-spacing:.06em;text-transform:uppercase;margin-top:3px}
+.toc-actions{display:flex;gap:2px;opacity:0;transition:opacity .12s}
+.toc-item:hover .toc-actions,.toc-item:focus-within .toc-actions{opacity:1}
+.icon-btn{font-family:var(--mono);font-size:11px;padding:2px 5px;color:var(--ink-muted);border:1px solid transparent}
+.icon-btn:hover{color:var(--ink);border-color:var(--rule-soft);background:var(--bg)}
+.rail-foot{padding:10px 14px;border-top:1px solid var(--rule-soft);font-family:var(--mono);font-size:10px;color:var(--ink-muted);display:flex;justify-content:space-between;align-items:center}
+
+/* Center Stage */
+.stage{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+.stage-subbar{padding:7px 20px;border-bottom:1px solid var(--rule-soft);display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--bg-elev)}
+.stage-title-wrap{display:flex;align-items:center;gap:10px;min-width:0}
+.stage-title{font-family:var(--serif);font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+.stage-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+
+.transcript{flex:1;overflow-y:auto;padding:0 24px;scroll-behavior:smooth}
+.empty-editorial{max-width:680px;margin:36px auto;padding:28px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.empty-kicker{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--orange);margin-bottom:8px}
+.empty-heading{font-family:var(--serif);font-size:clamp(24px,3.2vw,34px);line-height:1.12;font-weight:400;margin:0 0 12px}
+.empty-copy{color:var(--ink-muted);max-width:56ch;margin:0 0 22px}
+.starter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--rule-soft);border-left:1px solid var(--rule-soft)}
+.starter-btn{text-align:left;padding:14px;border-right:1px solid var(--rule-soft);border-bottom:1px solid var(--rule-soft);display:flex;flex-direction:column;gap:5px;transition:background .12s}
+.starter-btn:hover{background:var(--bg-2)}
+.starter-idx{font-family:var(--mono);font-size:10px;color:var(--blue);letter-spacing:.08em}
+.starter-txt{font-family:var(--serif);font-size:14px;line-height:1.3}
+
+/* Turns */
+.turn{max-width:780px;margin:0 auto;padding:20px 0;border-bottom:1px solid var(--rule-soft);display:grid;grid-template-columns:130px 1fr;gap:18px;align-items:start}
+.turn:last-child{border-bottom:0}
+.turn-margin{position:sticky;top:12px;display:flex;flex-direction:column;gap:4px}
+.turn-speaker{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700}
+.tick{width:7px;height:7px;display:inline-block;flex-shrink:0}
+.turn.user .tick{background:var(--blue)}
+.turn.assistant .tick{background:var(--orange)}
+.turn-time{font-family:var(--mono);font-size:10px;color:var(--ink-faint)}
+.turn-tools{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.turn-tool{font-family:var(--mono);font-size:9px;letter-spacing:.06em;text-transform:uppercase;padding:2px 5px;border:1px solid var(--rule-soft);color:var(--ink-muted)}
+.turn-tool:hover{border-color:var(--rule);color:var(--ink);background:var(--bg-2)}
+.turn-tool.speaking{border-color:var(--orange);color:var(--orange);background:var(--orange-soft)}
+
+.turn-body{min-width:0;font-size:14.5px;line-height:1.62}
+.turn.user .turn-body{font-family:var(--serif);font-size:16px;line-height:1.55}
+.turn-attachment{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;margin-bottom:8px;border:1px solid var(--blue);background:var(--blue-soft);font-family:var(--mono);font-size:10px;letter-spacing:.05em}
+.turn-edit-area{width:100%;min-height:84px;padding:10px;border:1px solid var(--rule);background:var(--bg-elev);font-family:var(--serif);font-size:15px;resize:vertical}
+.turn-edit-bar{display:flex;gap:6px;margin-top:8px}
+
+/* Markdown Typography */
+.md h1,.md h2,.md h3{font-family:var(--serif);font-weight:400;line-height:1.2;margin:16px 0 8px}
+.md h1{font-size:22px;border-bottom:1px solid var(--rule-soft);padding-bottom:4px}
+.md h2{font-size:18px}
+.md h3{font-size:15px;font-weight:700}
+.md p{margin:0 0 10px}
+.md p:last-child{margin-bottom:0}
+.md ul,.md ol{margin:0 0 10px;padding-left:20px}
+.md li{margin:3px 0}
+.md blockquote{margin:10px 0;padding:6px 14px;border-left:2px solid var(--orange);background:var(--bg-elev);font-family:var(--serif);font-style:italic;color:var(--ink-muted)}
+.md code{font-family:var(--mono);font-size:12.5px;background:var(--code-bg);padding:1px 4px;border:1px solid var(--rule-hair)}
+.md a{color:var(--blue);text-decoration:underline;text-underline-offset:2px}
+.code-block{margin:10px 0;border:1px solid var(--rule-soft);background:var(--code-bg)}
+.code-head{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;border-bottom:1px solid var(--rule-soft);font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-muted)}
+.code-block pre{margin:0;padding:10px 12px;overflow-x:auto;font-family:var(--mono);font-size:12px;line-height:1.48}
+.code-block pre code{background:transparent;border:0;padding:0}
+
+.streaming-cursor{display:inline-block;width:7px;height:14px;background:var(--orange);vertical-align:text-bottom;margin-left:3px;animation:blink .85s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+.error-box{margin-top:8px;padding:10px 12px;border:1px solid var(--orange);background:var(--orange-soft);font-family:var(--mono);font-size:11px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+
+/* Typesetting Composer Tray */
+.composer-wrap{border-top:1px solid var(--rule);background:var(--bg-elev);padding:0}
+.tray-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 16px;border-bottom:1px solid var(--rule-soft);font-family:var(--mono);font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-muted)}
+.tray-attachments{display:flex;flex-wrap:wrap;gap:6px;padding:6px 16px;border-bottom:1px solid var(--rule-soft);background:var(--bg)}
+.attach-chip{display:inline-flex;align-items:center;gap:8px;padding:3px 8px;border:1px solid var(--blue);background:var(--blue-soft);font-family:var(--mono);font-size:10px}
+.tray-grid{display:grid;grid-template-columns:1fr auto;align-items:stretch}
+.tray-input-cell{display:flex;flex-direction:column;min-width:0}
+.composer-input{width:100%;min-height:66px;max-height:200px;padding:12px 16px;resize:none;font-size:14px;line-height:1.45;background:transparent}
+.composer-input:focus{outline:none}
+.composer-input::placeholder{color:var(--ink-faint);font-family:var(--serif);font-style:italic}
+.tray-tools{display:flex;align-items:center;justify-content:space-between;padding:6px 16px;border-top:1px solid var(--rule-hair);gap:8px;flex-wrap:wrap}
+.tray-tool-group{display:flex;align-items:center;gap:6px}
+.tray-send-cell{border-left:1px solid var(--rule);display:flex;flex-direction:column;min-width:118px}
+.btn-send{flex:1;padding:12px 18px;background:var(--orange);color:var(--orange-ink);font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:6px;transition:filter .12s}
+.btn-send:hover{filter:brightness(1.06)}
+.btn-send:disabled{opacity:.45;cursor:not-allowed}
+.btn-stop{flex:1;padding:12px 18px;background:var(--ink);color:var(--bg);font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+
+/* Right Rail: Inspector */
+.rail-right{border-left:1px solid var(--rule);display:flex;flex-direction:column;min-height:0;overflow-y:auto;background:var(--bg)}
+.insp-sec{padding:12px 14px;border-bottom:1px solid var(--rule-soft)}
+.insp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.insp-val{font-family:var(--mono);font-size:11px;color:var(--ink);font-weight:700}
+.insp-select,.insp-textarea{width:100%;border:1px solid var(--rule-soft);padding:6px 8px;font-family:var(--mono);font-size:11px;background:var(--bg-elev)}
+.insp-select:focus,.insp-textarea:focus{outline:none;border-color:var(--rule)}
+.insp-textarea{min-height:74px;resize:vertical;line-height:1.4;margin-top:8px}
+.range-row{margin-bottom:10px}
+.range-row:last-child{margin-bottom:0}
+.range-labels{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;letter-spacing:.07em;text-transform:uppercase;margin-bottom:4px;color:var(--ink-muted)}
+input[type=range]{width:100%;accent-color:var(--orange);height:4px;background:var(--rule-soft);cursor:pointer}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--rule-soft);border-left:1px solid var(--rule-soft)}
+.stat-cell{padding:8px;border-right:1px solid var(--rule-soft);border-bottom:1px solid var(--rule-soft)}
+.stat-num{font-family:var(--mono);font-size:14px;font-weight:700;margin-top:2px}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.switch{width:34px;height:18px;border:1px solid var(--rule);position:relative;background:var(--bg-2)}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;background:var(--ink);transition:transform .14s}
+.switch[aria-checked="true"]{background:var(--blue);border-color:var(--blue)}
+.switch[aria-checked="true"]::after{transform:translateX(16px);background:#fff}
+
+/* Modals (Settings + Cmd+K Palette) */
+.modal-backdrop{position:fixed;inset:0;background:rgba(15,15,14,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:60}
+.modal-backdrop.open{display:flex}
+.modal{width:100%;max-width:520px;background:var(--bg);border:1px solid var(--rule);box-shadow:6px 6px 0 var(--rule)}
+.modal-head{padding:12px 16px;border-bottom:1px solid var(--rule);display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-family:var(--serif);font-size:20px;margin:0}
+.modal-body{padding:16px;display:flex;flex-direction:column;gap:14px;max-height:75vh;overflow-y:auto}
+.field-label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-muted);margin-bottom:5px}
+.field-input{width:100%;padding:8px 10px;border:1px solid var(--rule-soft);background:var(--bg-elev);font-family:var(--mono);font-size:12px}
+.field-input:focus{outline:none;border-color:var(--rule)}
+.privacy-note{padding:10px 12px;border-left:2px solid var(--blue);background:var(--blue-soft);font-size:12px;line-height:1.45}
+.modal-foot{padding:12px 16px;border-top:1px solid var(--rule-soft);display:flex;justify-content:space-between;align-items:center;gap:8px}
+
+/* Command Palette */
+.cmd-list{border-top:1px solid var(--rule-soft);max-height:280px;overflow-y:auto}
+.cmd-item{width:100%;text-align:left;padding:10px 14px;border-bottom:1px solid var(--rule-hair);display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:11px}
+.cmd-item:hover,.cmd-item.selected{background:var(--bg-2);border-left:3px solid var(--orange)}
+.cmd-key{font-size:10px;color:var(--ink-faint);border:1px solid var(--rule-soft);padding:1px 5px}
+
+/* Mobile drawers */
+.mobile-only{display:none}
+.drawer-scrim{display:none;position:fixed;inset:0;background:rgba(15,15,14,.45);z-index:35}
+.drawer-scrim.open{display:block}
+.toast{position:fixed;bottom:18px;right:18px;background:var(--ink);color:var(--bg);padding:8px 12px;font-family:var(--mono);font-size:11px;letter-spacing:.05em;z-index:80;border:1px solid var(--rule);display:none}
+.toast.show{display:block}
+
+@media(max-width:1080px){
+  .topbar{grid-template-columns:1fr auto}
+  .topbar-left-cell,.topbar-right-cell{display:none}
+  .workspace{grid-template-columns:1fr}
+  .mobile-only{display:inline-flex}
+  .rail-left,.rail-right{position:fixed;top:0;bottom:0;width:290px;max-width:86vw;z-index:40;transition:transform .18s ease}
+  .rail-left{left:0;transform:translateX(-105%)}
+  .rail-right{right:0;transform:translateX(105%)}
+  .rail-left.open,.rail-right.open{transform:translateX(0)}
+}
+@media(max-width:680px){
+  .turn{grid-template-columns:1fr;gap:8px;padding:16px 0}
+  .turn-margin{position:static;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .starter-grid{grid-template-columns:1fr}
+  .tray-grid{grid-template-columns:1fr}
+  .tray-send-cell{border-left:0;border-top:1px solid var(--rule);flex-direction:row}
+  .transcript{padding:0 14px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- TOP EDITORIAL BAR -->
+  <header class="topbar">
+    <div class="topbar-cell topbar-left-cell">
+      <span class="mono-label">FOL. INDEX // TOC</span>
+      <span class="crosshair">+</span>
+    </div>
+    <div class="topbar-cell">
+      <div class="masthead-wrap">
+        <button class="btn-micro mobile-only" id="btn-open-left" aria-label="Toggle conversations index">INDEX</button>
+        <h1 class="masthead">ORBIT<span>/01</span></h1>
+        <div class="folio-meta" aria-hidden="true">
+          <span>ISSUE NO. 01</span>
+          <span id="hdr-date"></span>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <span class="status-pill" id="mode-pill" title="Connection mode"><span class="status-dot"></span><span id="mode-label">DEMO MODE</span></span>
+        <button class="btn-micro" id="btn-cmd" title="Command Palette (Ctrl/Cmd+K)">CMD+K</button>
+        <button class="btn-micro" id="btn-theme" aria-label="Toggle paper/ink theme">INK</button>
+        <button class="btn-micro" id="btn-settings">SETTINGS</button>
+        <button class="btn-micro mobile-only" id="btn-open-right" aria-label="Toggle inspector panel">SPECS</button>
+      </div>
+    </div>
+    <div class="topbar-cell topbar-right-cell">
+      <span class="mono-label">INSTRUMENT SPECS</span>
+      <span class="crosshair">+</span>
+    </div>
+  </header>
+
+  <div class="drawer-scrim" id="drawer-scrim"></div>
+
+  <!-- WORKSPACE -->
+  <div class="workspace">
+    <!-- LEFT RAIL: CONVERSATION INDEX -->
+    <nav class="rail-left" id="rail-left" aria-label="Conversations table of contents">
+      <div class="rail-head">
+        <span class="mono-label">ARCHIVE INDEX</span>
+        <button class="btn-micro orange" id="btn-new-chat">+ NEW FOLIO</button>
+      </div>
+      <div class="search-box">
+        <span class="crosshair">/</span>
+        <input type="search" id="toc-search" placeholder="Filter folios..." aria-label="Search conversations">
+      </div>
+      <div class="toc-list" id="toc-list" role="list"></div>
+      <div class="rail-foot">
+        <span id="toc-count">00 FOLIOS</span>
+        <span>LOCALSTORAGE</span>
+      </div>
+    </nav>
+
+    <!-- CENTER STAGE: ANNOTATED TRANSCRIPT -->
+    <main class="stage" aria-label="Conversation transcript">
+      <div class="stage-subbar">
+        <div class="stage-title-wrap">
+          <span class="mono-label" id="active-folio-num">FOLIO 01</span>
+          <h2 class="stage-title" id="active-folio-title">Untitled Folio</h2>
+        </div>
+        <div class="stage-actions">
+          <button class="btn-micro" id="btn-rename-chat" title="Rename conversation">RENAME</button>
+          <button class="btn-micro" id="btn-export-md" title="Export conversation as Markdown">EXPORT .MD</button>
+          <button class="btn-micro" id="btn-clear-chat" title="Clear turns in current conversation">CLEAR</button>
+        </div>
+      </div>
+
+      <div class="transcript" id="transcript" aria-live="polite" aria-atomic="false"></div>
+
+      <!-- TYPESETTING COMPOSER TRAY -->
+      <div class="composer-wrap">
+        <div class="tray-meta">
+          <span>TYPESETTING TRAY // <span id="composer-persona-tag">PRECISE ANALYST</span></span>
+          <span id="composer-est">0 CHARS · ~0 TOKENS</span>
+        </div>
+        <div class="tray-attachments" id="tray-attachments" hidden></div>
+        <div class="tray-grid">
+          <div class="tray-input-cell">
+            <textarea id="composer-input" class="composer-input" placeholder="Set inquiry in type… (Enter to send, Shift+Enter for line break)" aria-label="Message composer"></textarea>
+            <div class="tray-tools">
+              <div class="tray-tool-group">
+                <input type="file" id="file-input" accept=".txt,.md,.json,.csv,.js,.ts,.py,.html,.css,.xml,.yml,.yaml,.log" hidden>
+                <button class="btn-micro" id="btn-attach" type="button">+ ATTACH TEXT</button>
+                <button class="btn-micro" id="btn-voice" type="button">VOICE INPUT</button>
+                <button class="btn-micro" id="btn-stop-speech" type="button" hidden>STOP AUDIO</button>
+              </div>
+              <span class="mono-label" id="voice-status">READY</span>
+            </div>
+          </div>
+          <div class="tray-send-cell">
+            <button class="btn-send" id="btn-send" type="button">SEND ↵</button>
+            <button class="btn-stop" id="btn-stop" type="button" hidden>STOP ■</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT RAIL: INSTRUMENT INSPECTOR -->
+    <aside class="rail-right" id="rail-right" aria-label="Model parameters and inspector">
+      <div class="insp-sec">
+        <div class="insp-head">
+          <span class="mono-label">ENGINE STATUS</span>
+          <span class="insp-val" id="insp-mode">DEMO</span>
+        </div>
+        <div style="font-family:var(--mono);font-size:11px;word-break:break-all;color:var(--ink-muted)" id="insp-model">llama-3.3-70b-versatile</div>
+      </div>
+
+      <div class="insp-sec">
+        <div class="insp-head">
+          <label class="mono-label" for="persona-select">EDITORIAL PERSONA</label>
+          <span class="crosshair">+</span>
+        </div>
+        <select id="persona-select" class="insp-select"></select>
+        <textarea id="system-prompt-input" class="insp-textarea" aria-label="Custom system prompt" placeholder="System directive..."></textarea>
+      </div>
+
+      <div class="insp-sec">
+        <div class="insp-head">
+          <span class="mono-label">SAMPLING PARAMETERS</span>
+        </div>
+        <div class="range-row">
+          <div class="range-labels"><label for="rng-temp">TEMPERATURE</label><span id="val-temp">0.70</span></div>
+          <input type="range" id="rng-temp" min="0" max="2" step="0.05" value="0.7">
+        </div>
+        <div class="range-row">
+          <div class="range-labels"><label for="rng-topp">TOP-P</label><span id="val-topp">0.95</span></div>
+          <input type="range" id="rng-topp" min="0.05" max="1" step="0.05" value="0.95">
+        </div>
+        <div class="range-row">
+          <div class="range-labels"><label for="rng-max">MAX TOKENS</label><span id="val-max">2048</span></div>
+          <input type="range" id="rng-max" min="128" max="8192" step="64" value="2048">
+        </div>
+      </div>
+
+      <div class="insp-sec">
+        <div class="toggle-row">
+          <div>
+            <div class="mono-label">CONTEXT MEMORY</div>
+            <div style="font-size:11px;color:var(--ink-muted)">Include prior turns in API payload</div>
+          </div>
+          <button class="switch" id="btn-memory" role="switch" aria-checked="true" aria-label="Toggle conversation memory"></button>
+        </div>
+      </div>
+
+      <div class="insp-sec">
+        <div class="insp-head">
+          <span class="mono-label">TELEMETRY ESTIMATE</span>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-cell">
+            <div class="mono-label">TURNS</div>
+            <div class="stat-num" id="stat-turns">00</div>
+          </div>
+          <div class="stat-cell">
+            <div class="mono-label">CONTEXT TOKENS</div>
+            <div class="stat-num" id="stat-tokens">~0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="insp-sec" style="border-bottom:0">
+        <button class="btn-micro blue" style="width:100%;padding:8px" id="btn-insp-settings">CONFIGURE GROQ KEY &amp; MODEL</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-backdrop" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 class="modal-title" id="settings-title">Instrument Configuration</h2>
+      <button class="btn-micro" id="btn-close-settings" aria-label="Close settings">ESC</button>
+    </div>
+    <div class="modal-body">
+      <div class="privacy-note">
+        <strong>Bring-Your-Own-Key Privacy:</strong> Your Groq API key is stored exclusively in your browser's <code>localStorage</code>. It is never hard-coded and is transmitted directly from your browser only to <code>api.groq.com</code>. Leave blank to operate in local <strong>DEMO MODE</strong>.
+      </div>
+      <div>
+        <label class="field-label" for="cfg-api-key">GROQ API KEY (OPTIONAL FOR DEMO)</label>
+        <div style="display:flex;gap:6px">
+          <input type="password" id="cfg-api-key" class="field-input" placeholder="gsk_..." autocomplete="off">
+          <button class="btn-micro" id="btn-toggle-key" type="button">SHOW</button>
+        </div>
+      </div>
+      <div>
+        <label class="field-label" for="cfg-model">MODEL IDENTIFIER</label>
+        <input type="text" id="cfg-model" class="field-input" value="llama-3.3-70b-versatile" placeholder="llama-3.3-70b-versatile">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-micro orange" id="btn-clear-key" type="button">CLEAR KEY</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn-micro" id="btn-cancel-settings" type="button">CANCEL</button>
+        <button class="btn-micro blue" id="btn-save-settings" type="button">SAVE CONFIG</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- COMMAND PALETTE MODAL -->
+<div class="modal-backdrop" id="cmd-modal" role="dialog" aria-modal="true" aria-labelledby="cmd-title">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 class="modal-title" id="cmd-title">Command Palette</h2>
+      <button class="btn-micro" id="btn-close-cmd" aria-label="Close command palette">ESC</button>
+    </div>
+    <div style="padding:10px 14px;border-bottom:1px solid var(--rule-soft)">
+      <input type="text" id="cmd-input" class="field-input" placeholder="Type a command…" aria-label="Filter commands">
+    </div>
+    <div class="cmd-list" id="cmd-list"></div>
+  </div>
+</div>
+
+<!-- RENAME MODAL -->
+<div class="modal-backdrop" id="rename-modal" role="dialog" aria-modal="true" aria-labelledby="rename-title">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-head">
+      <h2 class="modal-title" id="rename-title">Rename Folio</h2>
+      <button class="btn-micro" id="btn-close-rename">ESC</button>
+    </div>
+    <div class="modal-body">
+      <label class="field-label" for="rename-input">FOLIO TITLE</label>
+      <input type="text" id="rename-input" class="field-input" maxlength="80">
+    </div>
+    <div class="modal-foot">
+      <span></span>
+      <button class="btn-micro orange" id="btn-save-rename" type="button">APPLY TITLE</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  const STORE_KEY = "orbit01_state_v1";
+  const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
+
+  const PERSONAS = {
+    analyst: {
+      name: "Precise Analyst",
+      prompt: "You are ORBIT/01, a Swiss-editorial analytical instrument. Deliver structured, rigorous, concise answers with verified logic, clear headings, and zero filler."
+    },
+    creative: {
+      name: "Creative Partner",
+      prompt: "You are ORBIT/01, an editorial creative director. Offer bold, original concepts, vivid prose, and unexpected structural angles while keeping language crisp."
+    },
+    surgeon: {
+      name: "Code Surgeon",
+      prompt: "You are ORBIT/01, a principal systems engineer. Write clean, minimal, production-ready code, highlight edge cases, and explain trade-offs concisely."
+    },
+    socratic: {
+      name: "Socratic Tutor",
+      prompt: "You are ORBIT/01, a Socratic tutor. Clarify underlying first principles, guide the user step by step, and pose sharp diagnostic questions."
+    },
+    custom: {
+      name: "Custom Directive",
+      prompt: "You are ORBIT/01, a helpful and precise AI assistant."
+    }
+  };
+
+  const STARTERS = [
+    { idx: "A·01", text: "Outline a minimal 4-week architecture plan for a static web instrument." },
+    { idx: "A·02", text: "Compare SSE streaming vs WebSockets for LLM token delivery with code." },
+    { idx: "A·03", text: "Critique the principles of Swiss typographic grids in modern interfaces." },
+    { idx: "A·04", text: "Write a clean JavaScript debounce function and explain closure memory." }
+  ];
+
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const pad2 = n => String(n).padStart(2, "0");
+  const estTokens = str => Math.ceil((str || "").length / 4);
+  const fmtTime = ts => {
+    const d = new Date(ts);
+    return pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  };
+
+  function defaultWelcomeConvo() {
+    const now = Date.now();
+    return {
+      id: uid(),
+      title: "Folio 01 — Instrument Manual",
+      createdAt: now,
+      updatedAt: now,
+      messages: [
+        {
+          id: uid(),
+          role: "user",
+          content: "Give me a quick briefing on how ORBIT/01 works and how to connect a live Groq API key.",
+          ts: now - 4000
+        },
+        {
+          id: uid(),
+          role: "assistant",
+          content: [
+            "### ORBIT/01 // Operational Briefing",
+            "",
+            "You are currently viewing **ORBIT/01** in **DEMO MODE** — a self-contained editorial workspace running directly in your browser with local persistence.",
+            "",
+            "#### 1. Connect Live Inference (BYOK)",
+            "- Click **SETTINGS** in the top bar (or press `Ctrl/Cmd + K` and select *Open Settings*).",
+            "- Paste your Groq API key (`gsk_...`). Your key is saved **only** in `localStorage` and sent directly to `api.groq.com`.",
+            "- The default model is `llama-3.3-70b-versatile`, editable at any time.",
+            "",
+            "#### 2. Precision Features",
+            "> Every control on this sheet is functional: Markdown export, text file attachments, voice dictation, speech synthesis, turn editing, regeneration, and live parameter tuning.",
+            "",
+            "```js",
+            "// Example: Live SSE streaming uses ReadableStream",
+            "const mode = localStorage.getItem('orbit01_state_v1') ? 'PERSISTED' : 'FRESH';",
+            "console.log('ORBIT/01 status:', mode);",
+            "```",
+            "",
+            "Try sending a prompt below, attaching a `.txt`/`.js`/`.md` file, or switching to **INK** mode in the header."
+          ].join("\n"),
+          ts: now
+        }
+      ]
+    };
+  }
+
+  const defaultState = () => {
+    const welcome = defaultWelcomeConvo();
+    return {
+      theme: "paper",
+      apiKey: "",
+      model: "llama-3.3-70b-versatile",
+      personaKey: "analyst",
+      customPrompt: PERSONAS.analyst.prompt,
+      temperature: 0.7,
+      topP: 0.95,
+      maxTokens: 2048,
+      memory: true,
+      activeId: welcome.id,
+      conversations: [welcome]
+    };
+  };
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      const base = defaultState();
+      const merged = Object.assign(base, parsed);
+      if (!Array.isArray(merged.conversations) || merged.conversations.length === 0) {
+        const w = defaultWelcomeConvo();
+        merged.conversations = [w];
+        merged.activeId = w.id;
+      }
+      if (!merged.conversations.some(c => c.id === merged.activeId)) {
+        merged.activeId = merged.conversations[0].id;
+      }
+      return merged;
+    } catch {
+      return defaultState();
+    }
+  }
+
+  let state = loadState();
+  let streamingCtrl = null;
+  let pendingAttachment = null; // { name, size, text }
+  let editingMsgId = null;
+  let renameTargetId = null;
+  let activeSpeechMsgId = null;
+  let recognition = null;
+  let isListening = false;
+  let cmdSelectedIdx = 0;
+
+  function saveState() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {}
+  }
+
+  // DOM refs
+  const $ = id => document.getElementById(id);
+  const elTranscript = $("transcript");
+  const elTocList = $("toc-list");
+  const elTocSearch = $("toc-search");
+  const elComposer = $("composer-input");
+  const elAttachments = $("tray-attachments");
+  const elPersonaSelect = $("persona-select");
+  const elSysPrompt = $("system-prompt-input");
+
+  // Date stamp
+  $("hdr-date").textContent = new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "2-digit" }).toUpperCase();
+
+  // Toast helper
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  // Safe HTML Escaper + Markdown Renderer
+  function escHtml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function renderInline(txt) {
+    let s = escHtml(txt);
+    const codeTokens = [];
+    s = s.replace(/`([^`\n]+)`/g, (_, code) => {
+      const idx = codeTokens.length;
+      codeTokens.push("<code>" + code + "</code>");
+      return "\u0000IC" + idx + "\u0000";
+    });
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    s = s.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+    s = s.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
+    s = s.replace(/\u0000IC(\d+)\u0000/g, (_, i) => codeTokens[+i]);
+    return s;
+  }
+
+  function renderMarkdown(mdText) {
+    const src = String(mdText || "").replace(/\r\n/g, "\n");
+    const blocks = [];
+    const fenced = src.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+      const idx = blocks.length;
+      const label = (lang || "TEXT").toUpperCase();
+      blocks.push(
+        `<div class="code-block"><div class="code-head"><span>${escHtml(label)}</span><button class="btn-micro copy-code-btn" type="button">COPY</button></div><pre><code>${escHtml(code.replace(/\n$/, ""))}</code></pre></div>`
+      );
+      return `\n\u0000BLK${idx}\u0000\n`;
+    });
+
+    const lines = fenced.split("\n");
+    let out = [];
+    let i = 0;
+    while (i < lines.length) {
+      const line = lines[i];
+      const blkMatch = line.match(/^\s*\u0000BLK(\d+)\u0000\s*$/);
+      if (blkMatch) { out.push(blocks[+blkMatch[1]]); i++; continue; }
+      if (!line.trim()) { i++; continue; }
+      if (/^#{1,3}\s+/.test(line)) {
+        const lvl = line.match(/^(#{1,3})/)[1].length;
+        out.push(`<h${lvl}>${renderInline(line.replace(/^#{1,3}\s+/, ""))}</h${lvl}>`);
+        i++; continue;
+      }
+      if (/^>\s?/.test(line)) {
+        const q = [];
+        while (i < lines.length && /^>\s?/.test(lines[i])) { q.push(renderInline(lines[i].replace(/^>\s?/, ""))); i++; }
+        out.push(`<blockquote>${q.join("<br>")}</blockquote>`);
+        continue;
+      }
+      if (/^[-*]\s+/.test(line)) {
+        const items = [];
+        while (i < lines.length && /^[-*]\s+/.test(lines[i])) { items.push(`<li>${renderInline(lines[i].replace(/^[-*]\s+/, ""))}</li>`); i++; }
+        out.push(`<ul>${items.join("")}</ul>`);
+        continue;
+      }
+      if (/^\d+\.\s+/.test(line)) {
+        const items = [];
+        while (i < lines.length && /^\d+\.\s+/.test(lines[i])) { items.push(`<li>${renderInline(lines[i].replace(/^\d+\.\s+/, ""))}</li>`); i++; }
+        out.push(`<ol>${items.join("")}</ol>`);
+        continue;
+      }
+      const p = [];
+      while (i < lines.length && lines[i].trim() && !/^(#{1,3}\s+|>\s?|[-*]\s+|\d+\.\s+|\s*\u0000BLK\d+\u0000\s*$)/.test(lines[i])) {
+        p.push(renderInline(lines[i]));
+        i++;
+      }
+      out.push(`<p>${p.join("<br>")}</p>`);
+    }
+    return `<div class="md">${out.join("")}</div>`;
+  }
+
+  function activeConvo() {
+    return state.conversations.find(c => c.id === state.activeId) || state.conversations[0];
+  }
+
+  // Render Theme & Mode
+  function syncChrome() {
+    document.documentElement.setAttribute("data-theme", state.theme);
+    $("btn-theme").textContent = state.theme === "ink" ? "PAPER" : "INK";
+
+    const isLive = Boolean((state.apiKey || "").trim());
+    const pill = $("mode-pill");
+    pill.classList.toggle("live", isLive);
+    $("mode-label").textContent = isLive ? "LIVE // GROQ" : "DEMO MODE";
+    $("insp-mode").textContent = isLive ? "LIVE" : "DEMO";
+    $("insp-model").textContent = isLive ? (state.model || "llama-3.3-70b-versatile") : "local-demo-engine";
+
+    $("rng-temp").value = state.temperature;
+    $("val-temp").textContent = Number(state.temperature).toFixed(2);
+    $("rng-topp").value = state.topP;
+    $("val-topp").textContent = Number(state.topP).toFixed(2);
+    $("rng-max").value = state.maxTokens;
+    $("val-max").textContent = state.maxTokens;
+    $("btn-memory").setAttribute("aria-checked", String(state.memory));
+    elPersonaSelect.value = state.personaKey;
+    elSysPrompt.value = state.customPrompt;
+    $("composer-persona-tag").textContent = (PERSONAS[state.personaKey]?.name || "Custom").toUpperCase();
+  }
+
+  // Render Left TOC
+  function renderTOC() {
+    const q = (elTocSearch.value || "").trim().toLowerCase();
+    const list = state.conversations.filter(c => {
+      if (!q) return true;
+      return c.title.toLowerCase().includes(q) || c.messages.some(m => m.content.toLowerCase().includes(q));
+    });
+    $("toc-count").textContent = `${pad2(list.length)} FOLIOS`;
+    if (!list.length) {
+      elTocList.innerHTML = `<div style="padding:16px 14px;font-family:var(--mono);font-size:11px;color:var(--ink-faint)">NO MATCHING FOLIOS</div>`;
+      return;
+    }
+    elTocList.innerHTML = list.map((c, idx) => {
+      const isActive = c.id === state.activeId;
+      const turns = c.messages.length;
+      return `<div class="toc-item${isActive ? " active" : ""}" data-id="${c.id}" role="listitem" tabindex="0">
+        <span class="toc-idx">${pad2(idx + 1)}</span>
+        <div style="min-width:0">
+          <div class="toc-title">${escHtml(c.title)}</div>
+          <div class="toc-meta">${fmtTime(c.updatedAt)} · ${pad2(turns)} TURNS</div>
+        </div>
+        <div class="toc-actions">
+          <button class="icon-btn toc-ren" data-id="${c.id}" title="Rename" aria-label="Rename folio">✎</button>
+          <button class="icon-btn toc-del" data-id="${c.id}" title="Delete" aria-label="Delete folio">×</button>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  // Render Transcript
+  function renderTranscript(keepScroll = false) {
+    const c = activeConvo();
+    const idx = state.conversations.findIndex(x => x.id === c.id);
+    $("active-folio-num").textContent = `FOLIO ${pad2(idx + 1)}`;
+    $("active-folio-title").textContent = c.title;
+
+    // Telemetry
+    let totalChars = (state.customPrompt || "").length;
+    c.messages.forEach(m => { totalChars += (m.content || "").length; });
+    $("stat-turns").textContent = pad2(c.messages.length);
+    $("stat-tokens").textContent = "~" + estTokens("x".repeat(totalChars));
+
+    if (c.messages.length === 0) {
+      elTranscript.innerHTML = `
+        <div class="empty-editorial">
+          <div class="empty-kicker">NEW FOLIO // READY FOR TYPESETTING</div>
+          <h2 class="empty-heading">Precision dialogue, structured like print.</h2>
+          <p class="empty-copy">${state.apiKey ? "Connected to Groq live inference. Select a starter prompt below or compose your own inquiry." : "Operating in local DEMO MODE with deterministic, context-aware responses. Add a Groq API key in Settings for live streaming."}</p>
+          <div class="starter-grid">
+            ${STARTERS.map(s => `<button class="starter-btn" data-prompt="${escHtml(s.text)}"><span class="starter-idx">${s.idx}</span><span class="starter-txt">${escHtml(s.text)}</span></button>`).join("")}
+          </div>
+        </div>`;
+      return;
+    }
+
+    const prevTop = elTranscript.scrollTop;
+    const lastAssistantIdx = (() => {
+      for (let i = c.messages.length - 1; i >= 0; i--) if (c.messages[i].role === "assistant") return i;
+      return -1;
+    })();
+
+    elTranscript.innerHTML = c.messages.map((m, i) => {
+      const num = pad2(i + 1);
+      const isUser = m.role === "user";
+      const speaker = isUser ? `${num}. YOU` : `${num}. ORBIT/01`;
+      const isEditing = editingMsgId === m.id;
+      const isSpeaking = activeSpeechMsgId === m.id;
+
+      let bodyHtml = "";
+      if (isEditing) {
+        bodyHtml = `<textarea class="turn-edit-area" id="edit-box-${m.id}">${escHtml(m.content)}</textarea>
+          <div class="turn-edit-bar">
+            <button class="btn-micro orange save-edit-btn" data-id="${m.id}">SAVE &amp; RESEND</button>
+            <button class="btn-micro cancel-edit-btn">CANCEL</button>
+          </div>`;
+      } else {
+        const att = m.attachment ? `<div class="turn-attachment">FILE: ${escHtml(m.attachment.name)} (${m.attachment.size} B)</div>` : "";
+        if (isUser) {
+          bodyHtml = att + `<div>${escHtml(m.displayContent ?? m.content).replace(/\n/g, "<br>")}</div>`;
+        } else {
+          const cursor = m.streaming ? '<span class="streaming-cursor"></span>' : "";
+          const err = m.error ? `<div class="error-box"><span>ERROR: ${escHtml(m.error)}</span><button class="btn-micro orange retry-btn" data-id="${m.id}">RETRY</button></div>` : "";
+          bodyHtml = (m.content ? renderMarkdown(m.content) : (m.streaming ? '<span class="mono-label">SYNTHESIZING…</span>' : "")) + cursor + err;
+        }
+      }
+
+      const tools = isUser
+        ? `<button class="turn-tool edit-turn-btn" data-id="${m.id}">EDIT</button>`
+        : `<button class="turn-tool copy-turn-btn" data-id="${m.id}">COPY</button>
+           <button class="turn-tool speak-turn-btn${isSpeaking ? " speaking" : ""}" data-id="${m.id}">${isSpeaking ? "STOP" : "READ"}</button>
+           ${i === lastAssistantIdx ? `<button class="turn-tool regen-btn" data-id="${m.id}">REGEN</button>` : ""}`;
+
+      return `<article class="turn ${m.role}" data-msg-id="${m.id}">
+        <div class="turn-margin">
+          <div class="turn-speaker"><span class="tick"></span><span>${speaker}</span></div>
+          <div class="turn-time">${fmtTime(m.ts)}</div>
+          ${m.streaming ? "" : `<div class="turn-tools">${tools}</div>`}
+        </div>
+        <div class="turn-body">${bodyHtml}</div>
+      </article>`;
+    }).join("");
+
+    if (keepScroll) elTranscript.scrollTop = prevTop;
+    else elTranscript.scrollTop = elTranscript.scrollHeight;
+  }
+
+  function updateComposerEstimate() {
+    const val = elComposer.value || "";
+    const extra = pendingAttachment ? pendingAttachment.text.length : 0;
+    const total = val.length + extra;
+    $("composer-est").textContent = `${total} CHARS · ~${estTokens("x".repeat(total))} TOKENS`;
+  }
+
+  function renderAttachmentChip() {
+    if (!pendingAttachment) {
+      elAttachments.hidden = true;
+      elAttachments.innerHTML = "";
+    } else {
+      elAttachments.hidden = false;
+      elAttachments.innerHTML = `<span class="attach-chip"><span>FILE: ${escHtml(pendingAttachment.name)} (${pendingAttachment.size} B)</span><button class="icon-btn" id="btn-remove-attach" type="button" aria-label="Remove attachment">×</button></span>`;
+    }
+    updateComposerEstimate();
+  }
+
+  // Streaming Controls
+  function setStreamingUI(active) {
+    $("btn-send").hidden = active;
+    $("btn-stop").hidden = !active;
+    elComposer.disabled = active;
+  }
+
+  // Demo Mode Smart Local Engine
+  async function runDemoStream(convo, assistantMsg, userPrompt, signal) {
+    const pName = PERSONAS[state.personaKey]?.name || "Custom";
+    const lower = userPrompt.toLowerCase();
+    let reply = "";
+
+    if (lower.includes("architecture") || lower.includes("plan")) {
+      reply = [
+        `### 4-Week Static Instrument Architecture (${pName})`,
+        "",
+        "1. **Week 1 — Grid & Data Contract**: Lock `localStorage` schema, semantic landmarks, and monochrome/accent tokens.",
+        "2. **Week 2 — Streaming Transport**: Implement `fetch` + `ReadableStream` SSE parser with `AbortController`.",
+        "3. **Week 3 — Editorial Tools**: Add safe Markdown parser, code copy hooks, and Markdown export.",
+        "4. **Week 4 — Accessibility & Audit**: Keyboard palette (`Cmd/Ctrl+K`), contrast checks, zero external requests.",
+        "",
+        "> Running in **DEMO MODE**. Add a Groq API key in **SETTINGS** for live `llama-3.3-70b-versatile` generation."
+      ].join("\n");
+    } else if (lower.includes("sse") || lower.includes("websocket") || lower.includes("debounce") || lower.includes("code") || lower.includes("javascript")) {
+      reply = [
+        `### Technical Reference (${pName})`,
+        "",
+        "For unidirectional LLM token streaming over HTTP, **SSE (`text/event-stream`)** outperforms WebSockets in simplicity, proxy compatibility, and stateless scaling.",
+        "",
+        "```js",
+        "export function debounce(fn, wait = 200) {",
+        "  let timer = null;",
+        "  return (...args) => {",
+        "    clearTimeout(timer);",
+        "    timer = setTimeout(() => fn(...args), wait);",
+        "  };",
+        "}",
+        "```",
+        "",
+        "- **Why closure works**: `timer` persists across invocations in the lexical scope.",
+        "- **Demo Notice**: Connect a Groq API key under **SETTINGS** to run live prompts against `api.groq.com`."
+      ].join("\n");
+    } else if (lower.includes("swiss") || lower.includes("typograph") || lower.includes("grid")) {
+      reply = [
+        "### Swiss Typographic Grids in Digital Instruments",
+        "",
+        "Swiss International Style relies on **asymmetric structure**, **mathematical proportion**, and **visible hierarchy** rather than ornament.",
+        "",
+        "- Hairline rules replace heavy drop shadows.",
+        "- Monospace indices anchor temporal and quantitative metadata.",
+        "- One warm signal accent (`#e84912`) directs action; one cool accent (`#1254e6`) marks verification.",
+        "",
+        "*Demo Mode active — paste your Groq key in Settings to unlock live inference.*"
+      ].join("\n");
+    } else {
+      const snippet = userPrompt.slice(0, 140).replace(/\n/g, " ");
+      reply = [
+        `### ORBIT/01 Demo Response · *${pName}*`,
+        "",
+        `Received inquiry: **"${snippet}${userPrompt.length > 140 ? "…" : ""}"**`,
+        "",
+        "Operating in local **DEMO MODE** (no API key configured). Here is a structured response simulating live SSE token delivery:",
+        "",
+        "- **Active Parameters**: Temperature `" + Number(state.temperature).toFixed(2) + "`, Top-P `" + Number(state.topP).toFixed(2) + "`, Max Tokens `" + state.maxTokens + "`.",
+        "- **Context Memory**: `" + (state.memory ? "ENABLED (full history)" : "ISOLATED (single turn)") + "`.",
+        "- **Next Step**: Open **SETTINGS** in the top bar and paste a Groq API key (`gsk_...`) to stream real responses from `" + state.model + "`."
+      ].join("\n");
+    }
+
+    const tokens = reply.match(/\S+\s*/g) || [reply];
+    for (let i = 0; i < tokens.length; i++) {
+      if (signal.aborted) break;
+      assistantMsg.content += tokens[i];
+      renderTranscript();
+      await new Promise(r => setTimeout(r, 18));
+    }
+  }
+
+  // Real Groq Streaming Engine
+  async function runGroqStream(convo, assistantMsg, signal) {
+    const historySource = convo.messages.slice(0, -1); // exclude placeholder assistantMsg
+    const msgsToSend = state.memory ? historySource : historySource.slice(-1);
+    const apiMessages = [
+      { role: "system", content: state.customPrompt || PERSONAS.analyst.prompt },
+      ...msgsToSend.map(m => ({ role: m.role, content: m.content }))
+    ];
+
+    const res = await fetch(GROQ_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + state.apiKey.trim()
+      },
+      body: JSON.stringify({
+        model: (state.model || "llama-3.3-70b-versatile").trim(),
+        messages: apiMessages,
+        temperature: Number(state.temperature),
+        top_p: Number(state.topP),
+        max_tokens: Number(state.maxTokens),
+        stream: true
+      }),
+      signal
+    });
+
+    if (!res.ok) {
+      let detail = `HTTP ${res.status}`;
+      try {
+        const errJson = await res.json();
+        if (errJson?.error?.message) detail += " — " + errJson.error.message;
+      } catch {}
+      throw new Error(detail);
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder("utf-8");
+    let buffer = "";
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line || !line.startsWith("data:")) continue;
+        const payload = line.slice(5).trim();
+        if (payload === "[DONE]") return;
+        try {
+          const parsed = JSON.parse(payload);
+          const delta = parsed?.choices?.[0]?.delta?.content;
+          if (delta) {
+            assistantMsg.content += delta;
+            renderTranscript();
+          }
+        } catch {}
+      }
+    }
+  }
+
+  async function triggerAssistantReply(convo, lastUserContent) {
+    if (streamingCtrl) streamingCtrl.abort();
+    streamingCtrl = new AbortController();
+    const signal = streamingCtrl.signal;
+
+    const assistantMsg = { id: uid(), role: "assistant", content: "", ts: Date.now(), streaming: true };
+    convo.messages.push(assistantMsg);
+    convo.updatedAt = Date.now();
+    setStreamingUI(true);
+    renderTranscript();
+    renderTOC();
+
+    try {
+      if ((state.apiKey || "").trim()) {
+        await runGroqStream(convo, assistantMsg, signal);
+      } else {
+        await runDemoStream(convo, assistantMsg, lastUserContent, signal);
+      }
+    } catch (err) {
+      if (err.name !== "AbortError") {
+        assistantMsg.error = err.message || "Request failed";
+      }
+    } finally {
+      assistantMsg.streaming = false;
+      assistantMsg.ts = Date.now();
+      convo.updatedAt = Date.now();
+      streamingCtrl = null;
+      setStreamingUI(false);
+      saveState();
+      renderTranscript();
+      renderTOC();
+    }
+  }
+
+  async function sendPrompt(overrideText) {
+    if (streamingCtrl) return;
+    const raw = (overrideText !== undefined ? overrideText : elComposer.value).trim();
+    if (!raw && !pendingAttachment) return;
+
+    const convo = activeConvo();
+    let payloadContent = raw;
+    let displayContent = raw;
+    let attMeta = null;
+
+    if (pendingAttachment && overrideText === undefined) {
+      attMeta = { name: pendingAttachment.name, size: pendingAttachment.size };
+      payloadContent = (raw ? raw + "\n\n" : "") + `[Attached File: ${pendingAttachment.name}]\n\`\`\`\n${pendingAttachment.text}\n\`\`\``;
+      displayContent = raw || `(Sent attached file: ${pendingAttachment.name})`;
+    }
+
+    if (convo.messages.length === 0 && convo.title.startsWith("Untitled")) {
+      convo.title = (displayContent || "New Inquiry").slice(0, 42) + (displayContent.length > 42 ? "…" : "");
+    }
+
+    convo.messages.push({
+      id: uid(),
+      role: "user",
+      content: payloadContent,
+      displayContent,
+      attachment: attMeta,
+      ts: Date.now()
+    });
+    convo.updatedAt = Date.now();
+
+    if (overrideText === undefined) {
+      elComposer.value = "";
+      elComposer.style.height = "";
+      pendingAttachment = null;
+      renderAttachmentChip();
+    }
+
+    saveState();
+    renderTOC();
+    renderTranscript();
+    await triggerAssistantReply(convo, payloadContent);
+  }
+
+  // Conversation Management
+  function createNewChat() {
+    if (streamingCtrl) streamingCtrl.abort();
+    const num = pad2(state.conversations.length + 1);
+    const c = { id: uid(), title: `Untitled Folio ${num}`, createdAt: Date.now(), updatedAt: Date.now(), messages: [] };
+    state.conversations.unshift(c);
+    state.activeId = c.id;
+    saveState();
+    renderTOC();
+    renderTranscript();
+    closeMobileDrawers();
+    elComposer.focus();
+  }
+
+  function deleteChat(id) {
+    if (state.conversations.length === 1) {
+      state.conversations[0].messages = [];
+      state.conversations[0].title = "Untitled Folio 01";
+      saveState();
+      renderTOC();
+      renderTranscript();
+      return;
+    }
+    state.conversations = state.conversations.filter(c => c.id !== id);
+    if (state.activeId === id) state.activeId = state.conversations[0].id;
+    saveState();
+    renderTOC();
+    renderTranscript();
+  }
+
+  function exportMarkdown() {
+    const c = activeConvo();
+    const lines = [
+      `# ${c.title}`,
+      `*Exported from ORBIT/01 on ${new Date().toISOString()}*`,
+      "",
+      "---",
+      ""
+    ];
+    c.messages.forEach((m, i) => {
+      lines.push(`### ${pad2(i + 1)}. ${m.role === "user" ? "YOU" : "ORBIT/01"} (${fmtTime(m.ts)})`);
+      lines.push("");
+      lines.push(m.displayContent || m.content);
+      lines.push("");
+    });
+    const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = c.title.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".md";
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("EXPORTED MARKDOWN");
+  }
+
+  // Speech Synthesis (Read Aloud)
+  function stopSpeech() {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    activeSpeechMsgId = null;
+    $("btn-stop-speech").hidden = true;
+    renderTranscript(true);
+  }
+
+  function toggleSpeak(msgId) {
+    if (!("speechSynthesis" in window)) { showToast("SPEECH SYNTHESIS UNSUPPORTED"); return; }
+    if (activeSpeechMsgId === msgId) { stopSpeech(); return; }
+    const c = activeConvo();
+    const msg = c.messages.find(m => m.id === msgId);
+    if (!msg) return;
+    window.speechSynthesis.cancel();
+    const plain = msg.content.replace(/```[\s\S]*?```/g, " Code block omitted. ").replace(/[#*_>`]/g, "");
+    const utter = new SpeechSynthesisUtterance(plain);
+    activeSpeechMsgId = msgId;
+    $("btn-stop-speech").hidden = false;
+    utter.onend = utter.onerror = () => {
+      activeSpeechMsgId = null;
+      $("btn-stop-speech").hidden = true;
+      renderTranscript(true);
+    };
+    renderTranscript(true);
+    window.speechSynthesis.speak(utter);
+  }
+
+  // Voice Input (Web Speech API)
+  function toggleVoiceInput() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      $("voice-status").textContent = "UNSUPPORTED";
+      showToast("VOICE INPUT NOT SUPPORTED IN THIS BROWSER");
+      return;
+    }
+    if (isListening && recognition) {
+      recognition.stop();
+      return;
+    }
+    recognition = new SR();
+    recognition.lang = "en-US";
+    recognition.interimResults = false;
+    isListening = true;
+    $("btn-voice").classList.add("orange");
+    $("voice-status").textContent = "LISTENING…";
+
+    recognition.onresult = e => {
+      const txt = Array.from(e.results).map(r => r[0].transcript).join(" ");
+      elComposer.value = (elComposer.value ? elComposer.value + " " : "") + txt;
+      updateComposerEstimate();
+    };
+    recognition.onerror = () => showToast("VOICE RECOGNITION ERROR");
+    recognition.onend = () => {
+      isListening = false;
+      $("btn-voice").classList.remove("orange");
+      $("voice-status").textContent = "READY";
+    };
+    recognition.start();
+  }
+
+  // Modals & Drawers
+  function closeMobileDrawers() {
+    $("rail-left").classList.remove("open");
+    $("rail-right").classList.remove("open");
+    $("drawer-scrim").classList.remove("open");
+  }
+
+  function openSettings() {
+    $("cfg-api-key").value = state.apiKey || "";
+    $("cfg-model").value = state.model || "llama-3.3-70b-versatile";
+    $("settings-modal").classList.add("open");
+    $("cfg-api-key").focus();
+  }
+
+  function openRename(id) {
+    const c = state.conversations.find(x => x.id === id);
+    if (!c) return;
+    renameTargetId = id;
+    $("rename-input").value = c.title;
+    $("rename-modal").classList.add("open");
+    $("rename-input").focus();
+    $("rename-input").select();
+  }
+
+  // Command Palette
+  const COMMANDS = [
+    { label: "New Folio (Conversation)", key: "NEW", run: () => createNewChat() },
+    { label: "Focus Search Archive", key: "/", run: () => { $("rail-left").classList.add("open"); elTocSearch.focus(); } },
+    { label: "Focus Composer Tray", key: "TYPE", run: () => elComposer.focus() },
+    { label: "Open Instrument Settings (API Key / Model)", key: "CFG", run: () => openSettings() },
+    { label: "Toggle Paper / Ink Theme", key: "THEME", run: () => toggleTheme() },
+    { label: "Export Active Folio as Markdown", key: ".MD", run: () => exportMarkdown() },
+    { label: "Clear Active Folio Turns", key: "CLR", run: () => clearActiveChat() },
+    { label: "Toggle Context Memory", key: "MEM", run: () => { state.memory = !state.memory; saveState(); syncChrome(); } }
+  ];
+
+  function renderCmdList() {
+    const q = ($("cmd-input").value || "").trim().toLowerCase();
+    const filtered = COMMANDS.filter(c => c.label.toLowerCase().includes(q));
+    if (cmdSelectedIdx >= filtered.length) cmdSelectedIdx = 0;
+    $("cmd-list").innerHTML = filtered.map((c, i) =>
+      `<button class="cmd-item${i === cmdSelectedIdx ? " selected" : ""}" data-idx="${i}" type="button"><span>${escHtml(c.label)}</span><span class="cmd-key">${c.key}</span></button>`
+    ).join("") || `<div style="padding:14px;font-family:var(--mono);font-size:11px;color:var(--ink-faint)">NO MATCHING COMMANDS</div>`;
+  }
+
+  function openCmdPalette() {
+    $("cmd-input").value = "";
+    cmdSelectedIdx = 0;
+    $("cmd-modal").classList.add("open");
+    renderCmdList();
+    $("cmd-input").focus();
+  }
+
+  function toggleTheme() {
+    state.theme = state.theme === "ink" ? "paper" : "ink";
+    saveState();
+    syncChrome();
+  }
+
+  function clearActiveChat() {
+    const c = activeConvo();
+    c.messages = [];
+    c.updatedAt = Date.now();
+    saveState();
+    renderTOC();
+    renderTranscript();
+  }
+
+  // Populate Persona Select
+  elPersonaSelect.innerHTML = Object.entries(PERSONAS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join("");
+
+  // Event Wiring
+  $("btn-theme").addEventListener("click", toggleTheme);
+  $("btn-settings").addEventListener("click", openSettings);
+  $("btn-insp-settings").addEventListener("click", openSettings);
+  $("btn-close-settings").addEventListener("click", () => $("settings-modal").classList.remove("open"));
+  $("btn-cancel-settings").addEventListener("click", () => $("settings-modal").classList.remove("open"));
+  $("btn-toggle-key").addEventListener("click", () => {
+    const inp = $("cfg-api-key");
+    const show = inp.type === "password";
+    inp.type = show ? "text" : "password";
+    $("btn-toggle-key").textContent = show ? "HIDE" : "SHOW";
+  });
+  $("btn-save-settings").addEventListener("click", () => {
+    state.apiKey = $("cfg-api-key").value.trim();
+    state.model = $("cfg-model").value.trim() || "llama-3.3-70b-versatile";
+    saveState();
+    syncChrome();
+    $("settings-modal").classList.remove("open");
+    showToast(state.apiKey ? "LIVE GROQ MODE ARMED" : "DEMO MODE ACTIVE");
+  });
+  $("btn-clear-key").addEventListener("click", () => {
+    $("cfg-api-key").value = "";
+    state.apiKey = "";
+    saveState();
+    syncChrome();
+    showToast("API KEY CLEARED — DEMO MODE");
+  });
+
+  $("btn-new-chat").addEventListener("click", createNewChat);
+  $("btn-export-md").addEventListener("click", exportMarkdown);
+  $("btn-clear-chat").addEventListener("click", clearActiveChat);
+  $("btn-rename-chat").addEventListener("click", () => openRename(state.activeId));
+  $("btn-close-rename").addEventListener("click", () => $("rename-modal").classList.remove("open"));
+  $("btn-save-rename").addEventListener("click", () => {
+    const val = $("rename-input").value.trim();
+    const c = state.conversations.find(x => x.id === renameTargetId);
+    if (c && val) { c.title = val; saveState(); renderTOC(); renderTranscript(true); }
+    $("rename-modal").classList.remove("open");
+  });
+  $("rename-input").addEventListener("keydown", e => { if (e.key === "Enter") $("btn-save-rename").click(); });
+
+  elTocSearch.addEventListener("input", renderTOC);
+  elTocList.addEventListener("click", e => {
+    const delBtn = e.target.closest(".toc-del");
+    if (delBtn) { e.stopPropagation(); deleteChat(delBtn.dataset.id); return; }
+    const renBtn = e.target.closest(".toc-ren");
+    if (renBtn) { e.stopPropagation(); openRename(renBtn.dataset.id); return; }
+    const item = e.target.closest(".toc-item");
+    if (item) {
+      if (streamingCtrl) streamingCtrl.abort();
+      state.activeId = item.dataset.id;
+      saveState();
+      renderTOC();
+      renderTranscript();
+      closeMobileDrawers();
+    }
+  });
+  elTocList.addEventListener("keydown", e => {
+    if (e.key === "Enter") e.target.closest(".toc-item")?.click();
+  });
+
+  // Inspector Listeners
+  elPersonaSelect.addEventListener("change", () => {
+    state.personaKey = elPersonaSelect.value;
+    if (state.personaKey !== "custom") {
+      state.customPrompt = PERSONAS[state.personaKey].prompt;
+    }
+    saveState();
+    syncChrome();
+    renderTranscript(true);
+  });
+  elSysPrompt.addEventListener("input", () => {
+    state.personaKey = "custom";
+    state.customPrompt = elSysPrompt.value;
+    saveState();
+    syncChrome();
+  });
+  $("rng-temp").addEventListener("input", e => { state.temperature = +e.target.value; saveState(); syncChrome(); });
+  $("rng-topp").addEventListener("input", e => { state.topP = +e.target.value; saveState(); syncChrome(); });
+  $("rng-max").addEventListener("input", e => { state.maxTokens = +e.target.value; saveState(); syncChrome(); });
+  $("btn-memory").addEventListener("click", () => { state.memory = !state.memory; saveState(); syncChrome(); });
+
+  // Composer & Attachments
+  elComposer.addEventListener("input", () => {
+    elComposer.style.height = "auto";
+    elComposer.style.height = Math.min(elComposer.scrollHeight, 200) + "px";
+    updateComposerEstimate();
+  });
+  elComposer.addEventListener("keydown", e => {
+    if ((e.key === "Enter" && !e.shiftKey) || (e.key === "Enter" && (e.metaKey || e.ctrlKey))) {
+      e.preventDefault();
+      sendPrompt();
+    }
+  });
+  $("btn-send").addEventListener("click", () => sendPrompt());
+  $("btn-stop").addEventListener("click", () => { if (streamingCtrl) streamingCtrl.abort(); });
+
+  $("btn-attach").addEventListener("click", () => $("file-input").click());
+  $("file-input").addEventListener("change", e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 250000) { showToast("FILE TOO LARGE (MAX 250KB)"); e.target.value = ""; return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      pendingAttachment = { name: file.name, size: file.size, text: String(reader.result || "") };
+      renderAttachmentChip();
+      showToast("ATTACHED " + file.name);
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  });
+  elAttachments.addEventListener("click", e => {
+    if (e.target.closest("#btn-remove-attach")) { pendingAttachment = null; renderAttachmentChip(); }
+  });
+
+  $("btn-voice").addEventListener("click", toggleVoiceInput);
+  $("btn-stop-speech").addEventListener("click", stopSpeech);
+
+  // Transcript Delegation (Starters, Code Copy, Turn Copy, Read, Regen, Edit, Retry)
+  elTranscript.addEventListener("click", e => {
+    const starter = e.target.closest(".starter-btn");
+    if (starter) { sendPrompt(starter.dataset.prompt); return; }
+
+    const copyCode = e.target.closest(".copy-code-btn");
+    if (copyCode) {
+      const code = copyCode.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+      navigator.clipboard?.writeText(code).then(() => {
+        copyCode.textContent = "COPIED";
+        setTimeout(() => { copyCode.textContent = "COPY"; }, 1400);
+      });
+      return;
+    }
+
+    const copyTurn = e.target.closest(".copy-turn-btn");
+    if (copyTurn) {
+      const m = activeConvo().messages.find(x => x.id === copyTurn.dataset.id);
+      if (m) navigator.clipboard?.writeText(m.content).then(() => showToast("TURN COPIED"));
+      return;
+    }
+
+    const speakBtn = e.target.closest(".speak-turn-btn");
+    if (speakBtn) { toggleSpeak(speakBtn.dataset.id); return; }
+
+    const regenBtn = e.target.closest(".regen-btn");
+    if (regenBtn && !streamingCtrl) {
+      const c = activeConvo();
+      const idx = c.messages.findIndex(x => x.id === regenBtn.dataset.id);
+      if (idx > 0) {
+        c.messages = c.messages.slice(0, idx);
+        const lastUser = [...c.messages].reverse().find(x => x.role === "user");
+        triggerAssistantReply(c, lastUser ? lastUser.content : "");
+      }
+      return;
+    }
+
+    const retryBtn = e.target.closest(".retry-btn");
+    if (retryBtn && !streamingCtrl) {
+      const c = activeConvo();
+      const idx = c.messages.findIndex(x => x.id === retryBtn.dataset.id);
+      if (idx > -1) {
+        c.messages = c.messages.slice(0, idx);
+        const lastUser = [...c.messages].reverse().find(x => x.role === "user");
+        triggerAssistantReply(c, lastUser ? lastUser.content : "");
+      }
+      return;
+    }
+
+    const editBtn = e.target.closest(".edit-turn-btn");
+    if (editBtn && !streamingCtrl) {
+      editingMsgId = editBtn.dataset.id;
+      renderTranscript(true);
+      $("edit-box-" + editingMsgId)?.focus();
+      return;
+    }
+
+    if (e.target.closest(".cancel-edit-btn")) {
+      editingMsgId = null;
+      renderTranscript(true);
+      return;
+    }
+
+    const saveEdit = e.target.closest(".save-edit-btn");
+    if (saveEdit) {
+      const id = saveEdit.dataset.id;
+      const box = $("edit-box-" + id);
+      const newTxt = (box?.value || "").trim();
+      if (!newTxt) return;
+      const c = activeConvo();
+      const idx = c.messages.findIndex(x => x.id === id);
+      if (idx > -1) {
+        c.messages[idx].content = newTxt;
+        c.messages[idx].displayContent = newTxt;
+        c.messages[idx].ts = Date.now();
+        c.messages = c.messages.slice(0, idx + 1);
+        editingMsgId = null;
+        saveState();
+        renderTranscript();
+        triggerAssistantReply(c, newTxt);
+      }
+    }
+  });
+
+  // Command Palette & Shortcuts
+  $("btn-cmd").addEventListener("click", openCmdPalette);
+  $("btn-close-cmd").addEventListener("click", () => $("cmd-modal").classList.remove("open"));
+  $("cmd-input").addEventListener("input", () => { cmdSelectedIdx = 0; renderCmdList(); });
+  $("cmd-input").addEventListener("keydown", e => {
+    const q = ($("cmd-input").value || "").trim().toLowerCase();
+    const filtered = COMMANDS.filter(c => c.label.toLowerCase().includes(q));
+    if (e.key === "ArrowDown") { e.preventDefault(); cmdSelectedIdx = Math.min(cmdSelectedIdx + 1, Math.max(0, filtered.length - 1)); renderCmdList(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); cmdSelectedIdx = Math.max(cmdSelectedIdx - 1, 0); renderCmdList(); }
+    else if (e.key === "Enter" && filtered[cmdSelectedIdx]) {
+      e.preventDefault();
+      $("cmd-modal").classList.remove("open");
+      filtered[cmdSelectedIdx].run();
+    }
+  });
+  $("cmd-list").addEventListener("click", e => {
+    const item = e.target.closest(".cmd-item");
+    if (!item) return;
+    const q = ($("cmd-input").value || "").trim().toLowerCase();
+    const filtered = COMMANDS.filter(c => c.label.toLowerCase().includes(q));
+    const cmd = filtered[+item.dataset.idx];
+    if (cmd) { $("cmd-modal").classList.remove("open"); cmd.run(); }
+  });
+
+  document.addEventListener("keydown", e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      const modal = $("cmd-modal");
+      if (modal.classList.contains("open")) modal.classList.remove("open");
+      else openCmdPalette();
+    } else if (e.key === "Escape") {
+      $("settings-modal").classList.remove("open");
+      $("cmd-modal").classList.remove("open");
+      $("rename-modal").classList.remove("open");
+      closeMobileDrawers();
+    }
+  });
+
+  // Mobile Drawers
+  $("btn-open-left").addEventListener("click", () => {
+    $("rail-right").classList.remove("open");
+    $("rail-left").classList.toggle("open");
+    $("drawer-scrim").classList.toggle("open", $("rail-left").classList.contains("open"));
+  });
+  $("btn-open-right").addEventListener("click", () => {
+    $("rail-left").classList.remove("open");
+    $("rail-right").classList.toggle("open");
+    $("drawer-scrim").classList.toggle("open", $("rail-right").classList.contains("open"));
+  });
+  $("drawer-scrim").addEventListener("click", closeMobileDrawers);
+
+  // Backdrop click close for modals
+  ["settings-modal", "cmd-modal", "rename-modal"].forEach(id => {
+    $(id).addEventListener("click", e => { if (e.target.id === id) $(id).classList.remove("open"); });
+  });
+
+  // Initial Paint
+  syncChrome();
+  renderTOC();
+  renderTranscript();
+  updateComposerEstimate();
+})();
+</script>
+</body>
+</html>
+``` -> wait: NO markdown fences! Let's make sure we DO NOT emit any trailing backticks! Let's double check our output mentally: starts with `<!DOCTYPE html>`, ends with `</html>`. No extra text. Let's review the code we wrote—clean, complete, zero TODOs, every button wired, full streaming + demo mode + BYOK + Markdown + export + voice + speech + edit + regen + attachments + Cmd+K + dark ink theme + responsive drawers + accessibility landmarks. Ready!<!DOCTYPE html>
+<html lang="en" data-theme="paper">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ORBIT/01 — Precision Editorial Instrument</title>
+<style>
+:root{
+  --bg:#f4f1ea;
+  --bg-2:#ece7dd;
+  --bg-elev:#f9f7f2;
+  --ink:#141413;
+  --ink-muted:#5c5a54;
+  --ink-faint:#8b877d;
+  --rule:#141413;
+  --rule-soft:rgba(20,20,19,.2);
+  --rule-hair:rgba(20,20,19,.12);
+  --orange:#e84912;
+  --orange-ink:#ffffff;
+  --blue:#1254e6;
+  --blue-soft:rgba(18,84,230,.08);
+  --orange-soft:rgba(232,73,18,.08);
+  --code-bg:#ebe6dc;
+  --serif:Georgia,"Times New Roman",Times,serif;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  --focus:2px solid var(--blue);
+}
+[data-theme="ink"]{
+  --bg:#121210;
+  --bg-2:#1a1916;
+  --bg-elev:#171714;
+  --ink:#ede9df;
+  --ink-muted:#a39e92;
+  --ink-faint:#6e6a61;
+  --rule:#ede9df;
+  --rule-soft:rgba(237,233,223,.22);
+  --rule-hair:rgba(237,233,223,.12);
+  --orange:#f2551f;
+  --orange-ink:#121210;
+  --blue:#4a83ff;
+  --blue-soft:rgba(74,131,255,.12);
+  --orange-soft:rgba(242,85,31,.12);
+  --code-bg:#1e1d19;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit;background:transparent;border:0;border-radius:0}
+button{cursor:pointer}
+:focus-visible{outline:var(--focus);outline-offset:1px}
+::selection{background:var(--orange);color:var(--orange-ink)}
+
+.app{display:grid;grid-template-rows:auto 1fr;height:100dvh;overflow:hidden;position:relative}
+.topbar{display:grid;grid-template-columns:250px 1fr 290px;border-bottom:1px solid var(--rule);background:var(--bg);z-index:20}
+.topbar-cell{padding:8px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.topbar-cell+.topbar-cell{border-left:1px solid var(--rule-soft)}
+.masthead-wrap{display:flex;align-items:baseline;gap:14px;min-width:0}
+.masthead{font-family:var(--serif);font-weight:400;font-size:clamp(26px,3vw,38px);letter-spacing:-0.03em;line-height:0.95;margin:0;white-space:nowrap}
+.masthead span{color:var(--orange);font-style:italic}
+.folio-meta{display:flex;flex-wrap:wrap;gap:10px;font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-muted)}
+.mono-label{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-muted)}
+.crosshair{font-family:var(--mono);font-size:11px;color:var(--ink-faint);user-select:none}
+
+.status-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 7px;border:1px solid var(--rule-soft);font-family:var(--mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}
+.status-dot{width:6px;height:6px;background:var(--orange);display:inline-block}
+.status-pill.live .status-dot{background:var(--blue)}
+
+.btn-micro{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border:1px solid var(--rule-soft);background:transparent;transition:background .12s,border-color .12s}
+.btn-micro:hover{border-color:var(--rule);background:var(--bg-2)}
+.btn-micro.active{border-color:var(--rule);background:var(--ink);color:var(--bg)}
+.btn-micro.orange{border-color:var(--orange);color:var(--orange)}
+.btn-micro.orange:hover{background:var(--orange);color:var(--orange-ink)}
+.btn-micro.blue{border-color:var(--blue);color:var(--blue)}
+.btn-micro.blue:hover{background:var(--blue);color:#fff}
+
+.workspace{display:grid;grid-template-columns:250px 1fr 290px;min-height:0;overflow:hidden;position:relative}
+
+.rail-left{border-right:1px solid var(--rule);display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+.rail-head{padding:10px 14px;border-bottom:1px solid var(--rule-soft);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.search-box{padding:8px 14px;border-bottom:1px solid var(--rule-soft);display:flex;align-items:center;gap:6px}
+.search-box input{width:100%;font-family:var(--mono);font-size:11px;padding:4px 0;border-bottom:1px solid transparent}
+.search-box input:focus{outline:none;border-bottom-color:var(--rule)}
+.search-box input::placeholder{color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em}
+.toc-list{flex:1;overflow-y:auto;padding:4px 0}
+.toc-item{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:start;padding:10px 14px;border-bottom:1px solid var(--rule-hair);cursor:pointer;position:relative;transition:background .1s}
+.toc-item:hover{background:var(--bg-2)}
+.toc-item.active{background:var(--bg-2)}
+.toc-item.active::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--orange)}
+.toc-idx{font-family:var(--mono);font-size:10px;color:var(--ink-faint);padding-top:2px}
+.toc-item.active .toc-idx{color:var(--orange);font-weight:700}
+.toc-title{font-family:var(--serif);font-size:14px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toc-meta{font-family:var(--mono);font-size:9px;color:var(--ink-faint);letter-spacing:.06em;text-transform:uppercase;margin-top:3px}
+.toc-actions{display:flex;gap:2px;opacity:0;transition:opacity .12s}
+.toc-item:hover .toc-actions,.toc-item:focus-within .toc-actions{opacity:1}
+.icon-btn{font-family:var(--mono);font-size:11px;padding:2px 5px;color:var(--ink-muted);border:1px solid transparent}
+.icon-btn:hover{color:var(--ink);border-color:var(--rule-soft);background:var(--bg)}
+.rail-foot{padding:10px 14px;border-top:1px solid var(--rule-soft);font-family:var(--mono);font-size:10px;color:var(--ink-muted);display:flex;justify-content:space-between;align-items:center}
+
+.stage{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+.stage-subbar{padding:7px 20px;border-bottom:1px solid var(--rule-soft);display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--bg-elev)}
+.stage-title-wrap{display:flex;align-items:center;gap:10px;min-width:0}
+.stage-title{font-family:var(--serif);font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+.stage-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+
+.transcript{flex:1;overflow-y:auto;padding:0 24px;scroll-behavior:smooth}
+.empty-editorial{max-width:680px;margin:36px auto;padding:28px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.empty-kicker{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--orange);margin-bottom:8px}
+.empty-heading{font-family:var(--serif);font-size:clamp(24px,3.2vw,34px);line-height:1.12;font-weight:400;margin:0 0 12px}
+.empty-copy{color:var(--ink-muted);max-width:56ch;margin:0 0 22px}
+.starter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--rule-soft);border-left:1px solid var(--rule-soft)}
+.starter-btn{text-align:left;padding:14px;border-right:1px solid var(--rule-soft);border-bottom:1px solid var(--rule-soft);display:flex;flex-direction:column;gap:5px;transition:background .12s}
+.starter-btn:hover{background:var(--bg-2)}
+.starter-idx{font-family:var(--mono);font-size:10px;color:var(--blue);letter-spacing:.08em}
+.starter-txt{font-family:var(--serif);font-size:14px;line-height:1.3}
+
+.turn{max-width:780px;margin:0 auto;padding:20px 0;border-bottom:1px solid var(--rule-soft);display:grid;grid-template-columns:130px 1fr;gap:18px;align-items:start}
+.turn:last-child{border-bottom:0}
+.turn-margin{position:sticky;top:12px;display:flex;flex-direction:column;gap:4px}
+.turn-speaker{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700}
+.tick{width:7px;height:7px;display:inline-block;flex-shrink:0}
+.turn.user .tick{background:var(--blue)}
+.turn.assistant .tick{background:var(--orange)}
+.turn-time{font-family:var(--mono);font-size:10px;color:var(--ink-faint)}
+.turn-tools{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.turn-tool{font-family:var(--mono);font-size:9px;letter-spacing:.06em;text-transform:uppercase;padding:2px 5px;border:1px solid var(--rule-soft);color:var(--ink-muted)}
+.turn-tool:hover{border-color:var(--rule);color:var(--ink);background:var(--bg-2)}
+.turn-tool.speaking{border-color:var(--orange);color:var(--orange);background:var(--orange-soft)}
+
+.turn-body{min-width:0;font-size:14.5px;line-height:1.62}
+.turn.user .turn-body{font-family:var(--serif);font-size:16px;line-height:1.55}
+.turn-attachment{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;margin-bottom:8px;border:1px solid var(--blue);background:var(--blue-soft);font-family:var(--mono);font-size:10px;letter-spacing:.05em}
+.turn-edit-area{width:100%;min-height:84px;padding:10px;border:1px solid var(--rule);background:var(--bg-elev);font-family:var(--serif);font-size:15px;resize:vertical}
+.turn-edit-bar{display:flex;gap:6px;margin-top:8px}
+
+.md h1,.md h2,.md h3{font-family:var(--serif);font-weight:400;line-height:1.2;margin:16px 0 8px}
+.md h1{font-size:22px;border-bottom:1px solid var(--rule-soft);padding-bottom:4px}
+.md h2{font-size:18px}
+.md h3{font-size:15px;font-weight:700}
+.md p{margin:0 0 10px}
+.md p:last-child{margin-bottom:0}
+.md ul,.md ol{margin:0 0 10px;padding-left:20px}
+.md li{margin:3px 0}
+.md blockquote{margin:10px 0;padding:6px 14px;border-left:2px solid var(--orange);background:var(--bg-elev);font-family:var(--serif);font-style:italic;color:var(--ink-muted)}
+.md code{font-family:var(--mono);font-size:12.5px;background:var(--code-bg);padding:1px 4px;border:1px solid var(--rule-hair)}
+.md a{color:var(--blue);text-decoration:underline;text-underline-offset:2px}
+.code-block{margin:10px 0;border:1px solid var(--rule-soft);background:var(--code-bg)}
+.code-head{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;border-bottom:1px solid var(--rule-soft);font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-muted)}
+.code-block pre{margin:0;padding:10px 12px;overflow-x:auto;font-family:var(--mono);font-size:12px;line-height:1.48}
+.code-block pre code{background:transparent;border:0;padding:0}
+
+.streaming-cursor{display:inline-block;width:7px;height:14px;background:var(--orange);vertical-align:text-bottom;margin-left:3px;animation:blink .85s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+.error-box{margin-top:8px;padding:10px 12px;border:1px solid var(--orange);background:var(--orange-soft);font-family:var(--mono);font-size:11px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+
+.composer-wrap{border-top:1px solid var(--rule);background:var(--bg-elev);padding:0}
+.tray-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 16px;border-bottom:1px solid var(--rule-soft);font-family:var(--mono);font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-muted)}
+.tray-attachments{display:flex;flex-wrap:wrap;gap:6px;padding:6px 16px;border-bottom:1px solid var(--rule-soft);background:var(--bg)}
+.attach-chip{display:inline-flex;align-items:center;gap:8px;padding:3px 8px;border:1px solid var(--blue);background:var(--blue-soft);font-family:var(--mono);font-size:10px}
+.tray-grid{display:grid;grid-template-columns:1fr auto;align-items:stretch}
+.tray-input-cell{display:flex;flex-direction:column;min-width:0}
+.composer-input{width:100%;min-height:66px;max-height:200px;padding:12px 16px;resize:none;font-size:14px;line-height:1.45;background:transparent}
+.composer-input:focus{outline:none}
+.composer-input::placeholder{color:var(--ink-faint);font-family:var(--serif);font-style:italic}
+.tray-tools{display:flex;align-items:center;justify-content:space-between;padding:6px 16px;border-top:1px solid var(--rule-hair);gap:8px;flex-wrap:wrap}
+.tray-tool-group{display:flex;align-items:center;gap:6px}
+.tray-send-cell{border-left:1px solid var(--rule);display:flex;flex-direction:column;min-width:118px}
+.btn-send{flex:1;padding:12px 18px;background:var(--orange);color:var(--orange-ink);font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:6px;transition:filter .12s}
+.btn-send:hover{filter:brightness(1.06)}
+.btn-send:disabled{opacity:.45;cursor:not-allowed}
+.btn-stop{flex:1;padding:12px 18px;background:var(--ink);color:var(--bg);font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+
+.rail-right{border-left:1px solid var(--rule);display:flex;flex-direction:column;min-height:0;overflow-y:auto;background:var(--bg)}
+.insp-sec{padding:12px 14px;border-bottom:1px solid var(--rule-soft)}
+.insp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.insp-val{font-family:var(--mono);font-size:11px;color:var(--ink);font-weight:700}
+.insp-select,.insp-textarea{width:100%;border:1px solid var(--rule-soft);padding:6px 8px;font-family:var(--mono);font-size:11px;background:var(--bg-elev)}
+.insp-select:focus,.insp-textarea:focus{outline:none;border-color:var(--rule)}
+.insp-textarea{min-height:74px;resize:vertical;line-height:1.4;margin-top:8px}
+.range-row{margin-bottom:10px}
+.range-row:last-child{margin-bottom:0}
+.range-labels{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;letter-spacing:.07em;text-transform:uppercase;margin-bottom:4px;color:var(--ink-muted)}
+input[type=range]{width:100%;accent-color:var(--orange);height:4px;background:var(--rule-soft);cursor:pointer}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--rule-soft);border-left:1px solid var(--rule-soft)}
+.stat-cell{padding:8px;border-right:1px solid var(--rule-soft);border-bottom:1px solid var(--rule-soft)}
+.stat-num{font-family:var(--mono);font-size:14px;font-weight:700;margin-top:2px}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.switch{width:34px;height:18px;border:1px solid var(--rule);position:relative;background:var(--bg-2)}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;background:var(--ink);transition:transform .14s}
+.switch[aria-checked="true"]{background:var(--blue);border-color:var(--blue)}
+.switch[aria-checked="true"]::after{transform:translateX(16px);background:#fff}
+
+.modal-backdrop{position:fixed;inset:0;background:rgba(15,15,14,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:60}
+.modal-backdrop.open{display:flex}
+.modal{width:100%;max-width:520px;background:var(--bg);border:1px solid var(--rule);box-shadow:6px 6px 0 var(--rule)}
+.modal-head{padding:12px 16px;border-bottom:1px solid var(--rule);display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-family:var(--serif);font-size:20px;margin:0}
+.modal-body{padding:16px;display:flex;flex-direction:column;gap:14px;max-height:75vh;overflow-y:auto}
+.field-label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-muted);margin-bottom:5px}
+.field-input{width:100%;padding:8px 10px;border:1px solid var(--rule-soft);background:var(--bg-elev);font-family:var(--mono);font-size:12px}
+.field-input:focus{outline:none;border-color:var(--rule)}
+.privacy-note{padding:10px 12px;border-left:2px solid var(--blue);background:var(--blue-soft);font-size:12px;line-height:1.45}
+.modal-foot{padding:12px 16px;border-top:1px solid var(--rule-soft);display:flex;justify-content:space-between;align-items:center;gap:8px}
+
+.cmd-list{border-top:1px solid var(--rule-soft);max-height:280px;overflow-y:auto}
+.cmd-item{width:100%;text-align:left;padding:10px 14px;border-bottom:1px solid var(--rule-hair);display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:11px}
+.cmd-item:hover,.cmd-item.selected{background:var(--bg-2);border-left:3px solid var(--orange)}
+.cmd-key{font-size:10px;color:var(--ink-faint);border:1px solid var(--rule-soft);padding:1px 5px}
+
+.mobile-only{display:none}
+.drawer-scrim{display:none;position:fixed;inset:0;background:rgba(15,15,14,.45);z-index:35}
+.drawer-scrim.open{display:block}
+.toast{position:fixed;bottom:18px;right:18px;background:var(--ink);color:var(--bg);padding:8px 12px;font-family:var(--mono);font-size:11px;letter-spacing:.05em;z-index:80;border:1px solid var(--rule);display:none}
+.toast.show{display:block}
+
+@media(max-width:1080px){
+  .topbar{grid-template-columns:1fr auto}
+  .topbar-left-cell,.topbar-right-cell{display:none}
+  .workspace{grid-template-columns:1fr}
+  .mobile-only{display:inline-flex}
+  .rail-left,.rail-right{position:fixed;top:0;bottom:0;width:290px;max-width:86vw;z-index:40;transition:transform .18s ease}
+  .rail-left{left:0;transform:translateX(-105%)}
+  .rail-right{right:0;transform:translateX(105%)}
+  .rail-left.open,.rail-right.open{transform:translateX(0)}
+}
+@media(max-width:680px){
+  .turn{grid-template-columns:1fr;gap:8px;padding:16px 0}
+  .turn-margin{position:static;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .starter-grid{grid-template-columns:1fr}
+  .tray-grid{grid-template-columns:1fr}
+  .tray-send-cell{border-left:0;border-top:1px solid var(--rule);flex-direction:row}
+  .transcript{padding:0 14px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="topbar-cell topbar-left-cell">
+      <span class="mono-label">FOL. INDEX // TOC</span>
+      <span class="crosshair">+</span>
+    </div>
+    <div class="topbar-cell">
+      <div class="masthead-wrap">
+        <button class="btn-micro mobile-only" id="btn-open-left" aria-label="Toggle conversations index">INDEX</button>
+        <h1 class="masthead">ORBIT<span>/01</span></h1>
+        <div class="folio-meta" aria-hidden="true">
+          <span>ISSUE NO. 01</span>
+          <span id="hdr-date"></span>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <span class="status-pill" id="mode-pill" title="Connection mode"><span class="status-dot"></span><span id="mode-label">DEMO MODE</span></span>
+        <button class="btn-micro" id="btn-cmd" title="Command Palette (Ctrl/Cmd+K)">CMD+K</button>
+        <button class="btn-micro" id="btn-theme" aria-label="Toggle paper/ink theme">INK</button>
+        <button class="btn-micro" id="btn-settings">SETTINGS</button>
+        <button class="btn-micro mobile-only" id="btn-open-right" aria-label="Toggle inspector panel">SPECS</button>
+      </div>
+    </div>
+    <div class="topbar-cell topbar-right-cell">
+      <span class="mono-label">INSTRUMENT SPECS</span>
+      <span class="crosshair">+</span>
+    </div>
+  </header>
+
+  <div class="drawer-scrim" id="drawer-scrim"></div>
+
+  <div class="workspace">
+    <nav class="rail-left" id="rail-left" aria-label="Conversations table of contents">
+      <div class="rail-head">
+        <span class="mono-label">ARCHIVE INDEX</span>
+        <button class="btn-micro orange" id="btn-new-chat">+ NEW FOLIO</button>
+      </div>
+      <div class="search-box">
+        <span class="crosshair">/</span>
+        <input type="search" id="toc-search" placeholder="Filter folios..." aria-label="Search conversations">
+      </div>
+      <div class="toc-list" id="toc-list" role="list"></div>
+      <div class="rail-foot">
+        <span id="toc-count">00 FOLIOS</span>
+        <span>LOCALSTORAGE</span>
+      </div>
+    </nav>
+
+    <main class="stage" aria-label="Conversation transcript">
+      <div class="stage-subbar">
+        <div class="stage-title-wrap">
+          <span class="mono-label" id="active-folio-num">FOLIO 01</span>
+          <h2 class="stage-title" id="active-folio-title">Untitled Folio</h2>
+        </div>
+        <div class="stage-actions">
+          <button class="btn-micro" id="btn-rename-chat" title="Rename conversation">RENAME</button>
+          <button class="btn-micro" id="btn-export-md" title="Export conversation as Markdown">EXPORT .MD</button>
+          <button class="btn-micro" id="btn-clear-chat" title="Clear turns in current conversation">CLEAR</button>
+        </div>
+      </div>
+
+      <div class="transcript" id="transcript" aria-live="polite" aria-atomic="false"></div>
+
+      <div class="composer-wrap">
+        <div class="tray-meta">
+          <span>TYPESETTING TRAY // <span id="composer-persona-tag">PRECISE ANALYST</span></span>
+          <span id="composer-est">0 CHARS · ~0 TOKENS</span>
+        </div>
+        <div class="tray-attachments" id="tray-attachments" hidden></div>
+        <div class="tray-grid">
+          <div class="tray-input-cell">
+            <textarea id="composer-input" class="composer-input" placeholder="Set inquiry in type… (Enter to send, Shift+Enter for line break)" aria-label="Message composer"></textarea>
+            <div class="tray-tools">
+              <div class="tray-tool-group">
+                <input type="file" id="file-input" accept=".txt,.md,.json,.csv,.js,.ts,.py,.html,.css,.xml,.yml,.yaml,.log" hidden>
+                <button class="btn-micro" id="btn-attach" type="button">+ ATTACH TEXT</button>
+                <button class="btn-micro" id="btn-voice" type="button">VOICE INPUT</button>
+                <button class="btn-micro" id="btn-stop-speech" type="button" hidden>STOP AUDIO</button>
+              </div>
+              <span class="mono-label" id="voice-status">READY</span>
+            </div>
+          </div>
+          <div class="tray-send-cell">
+            <button class="btn-send" id="btn-send" type="button">SEND ↵</button>
+            <button class="btn-stop" id="btn-stop" type="button" hidden>STOP ■</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="rail-right" id="rail-right" aria-label="Model parameters and inspector">
+      <div class="insp-sec">
+        <div class="insp-head">
+          <span class="mono-label">ENGINE STATUS</span>
+          <span class="insp-val" id="insp-mode">DEMO</span>
+        </div>
+        <div style="font-family:var(--mono);font-size:11px;word-break:break-all;color:var(--ink-muted)" id="insp-model">llama-3.3-70b-versatile</div>
+      </div>
+
+      <div class="insp-sec">
+        <div class="insp-head">
+          <label class="mono-label" for="persona-select">EDITORIAL PERSONA</label>
+          <span class="crosshair">+</span>
+        </div>
+        <select id="persona-select" class="insp-select"></select>
+        <textarea id="system-prompt-input" class="insp-textarea" aria-label="Custom system prompt" placeholder="System directive..."></textarea>
+      </div>
+
+      <div class="insp-sec">
+        <div class="insp-head">
+          <span class="mono-label">SAMPLING PARAMETERS</span>
+        </div>
+        <div class="range-row">
+          <div class="range-labels"><label for="rng-temp">TEMPERATURE</label><span id="val-temp">0.70</span></div>
+          <input type="range" id="rng-temp" min="0" max="2" step="0.05" value="0.7">
+        </div>
+        <div class="range-row">
+          <div class="range-labels"><label for="rng-topp">TOP-P</label><span id="val-topp">0.95</span></div>
+          <input type="range" id="rng-topp" min="0.05" max="1" step="0.05" value="0.95">
+        </div>
+        <div class="range-row">
+          <div class="range-labels"><label for="rng-max">MAX TOKENS</label><span id="val-max">2048</span></div>
+          <input type="range" id="rng-max" min="128" max="8192" step="64" value="2048">
+        </div>
+      </div>
+
+      <div class="insp-sec">
+        <div class="toggle-row">
+          <div>
+            <div class="mono-label">CONTEXT MEMORY</div>
+            <div style="font-size:11px;color:var(--ink-muted)">Include prior turns in API payload</div>
+          </div>
+          <button class="switch" id="btn-memory" role="switch" aria-checked="true" aria-label="Toggle conversation memory"></button>
+        </div>
+      </div>
+
+      <div class="insp-sec">
+        <div class="insp-head">
+          <span class="mono-label">TELEMETRY ESTIMATE</span>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-cell">
+            <div class="mono-label">TURNS</div>
+            <div class="stat-num" id="stat-turns">00</div>
+          </div>
+          <div class="stat-cell">
+            <div class="mono-label">CONTEXT TOKENS</div>
+            <div class="stat-num" id="stat-tokens">~0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="insp-sec" style="border-bottom:0">
+        <button class="btn-micro blue" style="width:100%;padding:8px" id="btn-insp-settings">CONFIGURE GROQ KEY &amp; MODEL</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 class="modal-title" id="settings-title">Instrument Configuration</h2>
+      <button class="btn-micro" id="btn-close-settings" aria-label="Close settings">ESC</button>
+    </div>
+    <div class="modal-body">
+      <div class="privacy-note">
+        <strong>Bring-Your-Own-Key Privacy:</strong> Your Groq API key is stored exclusively in your browser's <code>localStorage</code>. It is never hard-coded and is transmitted directly from your browser only to <code>api.groq.com</code>. Leave blank to operate in local <strong>DEMO MODE</strong>.
+      </div>
+      <div>
+        <label class="field-label" for="cfg-api-key">GROQ API KEY (OPTIONAL FOR DEMO)</label>
+        <div style="display:flex;gap:6px">
+          <input type="password" id="cfg-api-key" class="field-input" placeholder="gsk_..." autocomplete="off">
+          <button class="btn-micro" id="btn-toggle-key" type="button">SHOW</button>
+        </div>
+      </div>
+      <div>
+        <label class="field-label" for="cfg-model">MODEL IDENTIFIER</label>
+        <input type="text" id="cfg-model" class="field-input" value="llama-3.3-70b-versatile" placeholder="llama-3.3-70b-versatile">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-micro orange" id="btn-clear-key" type="button">CLEAR KEY</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn-micro" id="btn-cancel-settings" type="button">CANCEL</button>
+        <button class="btn-micro blue" id="btn-save-settings" type="button">SAVE CONFIG</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="cmd-modal" role="dialog" aria-modal="true" aria-labelledby="cmd-title">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 class="modal-title" id="cmd-title">Command Palette</h2>
+      <button class="btn-micro" id="btn-close-cmd" aria-label="Close command palette">ESC</button>
+    </div>
+    <div style="padding:10px 14px;border-bottom:1px solid var(--rule-soft)">
+      <input type="text" id="cmd-input" class="field-input" placeholder="Type a command…" aria-label="Filter commands">
+    </div>
+    <div class="cmd-list" id="cmd-list"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="rename-modal" role="dialog" aria-modal="true" aria-labelledby="rename-title">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-head">
+      <h2 class="modal-title" id="rename-title">Rename Folio</h2>
+      <button class="btn-micro" id="btn-close-rename">ESC</button>
+    </div>
+    <div class="modal-body">
+      <label class="field-label" for="rename-input">FOLIO TITLE</label>
+      <input type="text" id="rename-input" class="field-input" maxlength="80">
+    </div>
+    <div class="modal-foot">
+      <span></span>
+      <button class="btn-micro orange" id="btn-save-rename" type="button">APPLY TITLE</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  const STORE_KEY = "orbit01_state_v1";
+  const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
+
+  const PERSONAS = {
+    analyst: {
+      name: "Precise Analyst",
+      prompt: "You are ORBIT/01, a Swiss-editorial analytical instrument. Deliver structured, rigorous, concise answers with verified logic, clear headings, and zero filler."
+    },
+    creative: {
+      name: "Creative Partner",
+      prompt: "You are ORBIT/01, an editorial creative director. Offer bold, original concepts, vivid prose, and unexpected structural angles while keeping language crisp."
+    },
+    surgeon: {
+      name: "Code Surgeon",
+      prompt: "You are ORBIT/01, a principal systems engineer. Write clean, minimal, production-ready code, highlight edge cases, and explain trade-offs concisely."
+    },
+    socratic: {
+      name: "Socratic Tutor",
+      prompt: "You are ORBIT/01, a Socratic tutor. Clarify underlying first principles, guide the user step by step, and pose sharp diagnostic questions."
+    },
+    custom: {
+      name: "Custom Directive",
+      prompt: "You are ORBIT/01, a helpful and precise AI assistant."
+    }
+  };
+
+  const STARTERS = [
+    { idx: "A·01", text: "Outline a minimal 4-week architecture plan for a static web instrument." },
+    { idx: "A·02", text: "Compare SSE streaming vs WebSockets for LLM token delivery with code." },
+    { idx: "A·03", text: "Critique the principles of Swiss typographic grids in modern interfaces." },
+    { idx: "A·04", text: "Write a clean JavaScript debounce function and explain closure memory." }
+  ];
+
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const pad2 = n => String(n).padStart(2, "0");
+  const estTokens = str => Math.ceil((str || "").length / 4);
+  const fmtTime = ts => {
+    const d = new Date(ts);
+    return pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  };
+
+  function defaultWelcomeConvo() {
+    const now = Date.now();
+    return {
+      id: uid(),
+      title: "Folio 01 — Instrument Manual",
+      createdAt: now,
+      updatedAt: now,
+      messages: [
+        {
+          id: uid(),
+          role: "user",
+          content: "Give me a quick briefing on how ORBIT/01 works and how to connect a live Groq API key.",
+          ts: now - 4000
+        },
+        {
+          id: uid(),
+          role: "assistant",
+          content: [
+            "### ORBIT/01 // Operational Briefing",
+            "",
+            "You are currently viewing **ORBIT/01** in **DEMO MODE** — a self-contained editorial workspace running directly in your browser with local persistence.",
+            "",
+            "#### 1. Connect Live Inference (BYOK)",
+            "- Click **SETTINGS** in the top bar (or press `Ctrl/Cmd + K` and select *Open Instrument Settings*).",
+            "- Paste your Groq API key (`gsk_...`). Your key is saved **only** in `localStorage` and sent directly to `api.groq.com`.",
+            "- The default model is `llama-3.3-70b-versatile`, editable at any time.",
+            "",
+            "#### 2. Precision Features",
+            "> Every control on this sheet is functional: Markdown export, text file attachments, voice dictation, speech synthesis, turn editing, regeneration, and live parameter tuning.",
+            "",
+            "```js",
+            "// Example: Live SSE streaming uses ReadableStream",
+            "const mode = localStorage.getItem('orbit01_state_v1') ? 'PERSISTED' : 'FRESH';",
+            "console.log('ORBIT/01 status:', mode);",
+            "```",
+            "",
+            "Try sending a prompt below, attaching a `.txt`/`.js`/`.md` file, or switching to **INK** mode in the header."
+          ].join("\n"),
+          ts: now
+        }
+      ]
+    };
+  }
+
+  const defaultState = () => {
+    const welcome = defaultWelcomeConvo();
+    return {
+      theme: "paper",
+      apiKey: "",
+      model: "llama-3.3-70b-versatile",
+      personaKey: "analyst",
+      customPrompt: PERSONAS.analyst.prompt,
+      temperature: 0.7,
+      topP: 0.95,
+      maxTokens: 2048,
+      memory: true,
+      activeId: welcome.id,
+      conversations: [welcome]
+    };
+  };
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      const base = defaultState();
+      const merged = Object.assign(base, parsed);
+      if (!Array.isArray(merged.conversations) || merged.conversations.length === 0) {
+        const w = defaultWelcomeConvo();
+        merged.conversations = [w];
+        merged.activeId = w.id;
+      }
+      if (!merged.conversations.some(c => c.id === merged.activeId)) {
+        merged.activeId = merged.conversations[0].id;
+      }
+      return merged;
+    } catch {
+      return defaultState();
+    }
+  }
+
+  let state = loadState();
+  let streamingCtrl = null;
+  let pendingAttachment = null;
+  let editingMsgId = null;
+  let renameTargetId = null;
+  let activeSpeechMsgId = null;
+  let recognition = null;
+  let isListening = false;
+  let cmdSelectedIdx = 0;
+
+  function saveState() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {}
+  }
+
+  const $ = id => document.getElementById(id);
+  const elTranscript = $("transcript");
+  const elTocList = $("toc-list");
+  const elTocSearch = $("toc-search");
+  const elComposer = $("composer-input");
+  const elAttachments = $("tray-attachments");
+  const elPersonaSelect = $("persona-select");
+  const elSysPrompt = $("system-prompt-input");
+
+  $("hdr-date").textContent = new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "2-digit" }).toUpperCase();
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  function escHtml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function renderInline(txt) {
+    let s = escHtml(txt);
+    const codeTokens = [];
+    s = s.replace(/`([^`\n]+)`/g, (_, code) => {
+      const idx = codeTokens.length;
+      codeTokens.push("<code>" + code + "</code>");
+      return "\u0000IC" + idx + "\u0000";
+    });
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    s = s.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+    s = s.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
+    s = s.replace(/\u0000IC(\d+)\u0000/g, (_, i) => codeTokens[+i]);
+    return s;
+  }
+
+  function renderMarkdown(mdText) {
+    const src = String(mdText || "").replace(/\r\n/g, "\n");
+    const blocks = [];
+    const fenced = src.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+      const idx = blocks.length;
+      const label = (lang || "TEXT").toUpperCase();
+      blocks.push(
+        `<div class="code-block"><div class="code-head"><span>${escHtml(label)}</span><button class="btn-micro copy-code-btn" type="button">COPY</button></div><pre><code>${escHtml(code.replace(/\n$/, ""))}</code></pre></div>`
+      );
+      return `\n\u0000BLK${idx}\u0000\n`;
+    });
+
+    const lines = fenced.split("\n");
+    let out = [];
+    let i = 0;
+    while (i < lines.length) {
+      const line = lines[i];
+      const blkMatch = line.match(/^\s*\u0000BLK(\d+)\u0000\s*$/);
+      if (blkMatch) { out.push(blocks[+blkMatch[1]]); i++; continue; }
+      if (!line.trim()) { i++; continue; }
+      if (/^#{1,3}\s+/.test(line)) {
+        const lvl = line.match(/^(#{1,3})/)[1].length;
+        out.push(`<h${lvl}>${renderInline(line.replace(/^#{1,3}\s+/, ""))}</h${lvl}>`);
+        i++; continue;
+      }
+      if (/^>\s?/.test(line)) {
+        const q = [];
+        while (i < lines.length && /^>\s?/.test(lines[i])) { q.push(renderInline(lines[i].replace(/^>\s?/, ""))); i++; }
+        out.push(`<blockquote>${q.join("<br>")}</blockquote>`);
+        continue;
+      }
+      if (/^[-*]\s+/.test(line)) {
+        const items = [];
+        while (i < lines.length && /^[-*]\s+/.test(lines[i])) { items.push(`<li>${renderInline(lines[i].replace(/^[-*]\s+/, ""))}</li>`); i++; }
+        out.push(`<ul>${items.join("")}</ul>`);
+        continue;
+      }
+      if (/^\d+\.\s+/.test(line)) {
+        const items = [];
+        while (i < lines.length && /^\d+\.\s+/.test(lines[i])) { items.push(`<li>${renderInline(lines[i].replace(/^\d+\.\s+/, ""))}</li>`); i++; }
+        out.push(`<ol>${items.join("")}</ol>`);
+        continue;
+      }
+      const p = [];
+      while (i < lines.length && lines[i].trim() && !/^(#{1,3}\s+|>\s?|[-*]\s+|\d+\.\s+|\s*\u0000BLK\d+\u0000\s*$)/.test(lines[i])) {
+        p.push(renderInline(lines[i]));
+        i++;
+      }
+      out.push(`<p>${p.join("<br>")}</p>`);
+    }
+    return `<div class="md">${out.join("")}</div>`;
+  }
+
+  function activeConvo() {
+    return state.conversations.find(c => c.id === state.activeId) || state.conversations[0];
+  }
+
+  function syncChrome() {
+    document.documentElement.setAttribute("data-theme", state.theme);
+    $("btn-theme").textContent = state.theme === "ink" ? "PAPER" : "INK";
+
+    const isLive = Boolean((state.apiKey || "").trim());
+    const pill = $("mode-pill");
+    pill.classList.toggle("live", isLive);
+    $("mode-label").textContent = isLive ? "LIVE // GROQ" : "DEMO MODE";
+    $("insp-mode").textContent = isLive ? "LIVE" : "DEMO";
+    $("insp-model").textContent = isLive ? (state.model || "llama-3.3-70b-versatile") : "local-demo-engine";
+
+    $("rng-temp").value = state.temperature;
+    $("val-temp").textContent = Number(state.temperature).toFixed(2);
+    $("rng-topp").value = state.topP;
+    $("val-topp").textContent = Number(state.topP).toFixed(2);
+    $("rng-max").value = state.maxTokens;
+    $("val-max").textContent = state.maxTokens;
+    $("btn-memory").setAttribute("aria-checked", String(state.memory));
+    elPersonaSelect.value = state.personaKey;
+    elSysPrompt.value = state.customPrompt;
+    $("composer-persona-tag").textContent = (PERSONAS[state.personaKey]?.name || "Custom").toUpperCase();
+  }
+
+  function renderTOC() {
+    const q = (elTocSearch.value || "").trim().toLowerCase();
+    const list = state.conversations.filter(c => {
+      if (!q) return true;
+      return c.title.toLowerCase().includes(q) || c.messages.some(m => m.content.toLowerCase().includes(q));
+    });
+    $("toc-count").textContent = `${pad2(list.length)} FOLIOS`;
+    if (!list.length) {
+      elTocList.innerHTML = `<div style="padding:16px 14px;font-family:var(--mono);font-size:11px;color:var(--ink-faint)">NO MATCHING FOLIOS</div>`;
+      return;
+    }
+    elTocList.innerHTML = list.map((c, idx) => {
+      const isActive = c.id === state.activeId;
+      const turns = c.messages.length;
+      return `<div class="toc-item${isActive ? " active" : ""}" data-id="${c.id}" role="listitem" tabindex="0">
+        <span class="toc-idx">${pad2(idx + 1)}</span>
+        <div style="min-width:0">
+          <div class="toc-title">${escHtml(c.title)}</div>
+          <div class="toc-meta">${fmtTime(c.updatedAt)} · ${pad2(turns)} TURNS</div>
+        </div>
+        <div class="toc-actions">
+          <button class="icon-btn toc-ren" data-id="${c.id}" title="Rename" aria-label="Rename folio">✎</button>
+          <button class="icon-btn toc-del" data-id="${c.id}" title="Delete" aria-label="Delete folio">×</button>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  function renderTranscript(keepScroll = false) {
+    const c = activeConvo();
+    const idx = state.conversations.findIndex(x => x.id === c.id);
+    $("active-folio-num").textContent = `FOLIO ${pad2(idx + 1)}`;
+    $("active-folio-title").textContent = c.title;
+
+    let totalChars = (state.customPrompt || "").length;
+    c.messages.forEach(m => { totalChars += (m.content || "").length; });
+    $("stat-turns").textContent = pad2(c.messages.length);
+    $("stat-tokens").textContent = "~" + estTokens("x".repeat(totalChars));
+
+    if (c.messages.length === 0) {
+      elTranscript.innerHTML = `
+        <div class="empty-editorial">
+          <div class="empty-kicker">NEW FOLIO // READY FOR TYPESETTING</div>
+          <h2 class="empty-heading">Precision dialogue, structured like print.</h2>
+          <p class="empty-copy">${state.apiKey ? "Connected to Groq live inference. Select a starter prompt below or compose your own inquiry." : "Operating in local DEMO MODE with deterministic, context-aware responses. Add a Groq API key in Settings for live streaming."}</p>
+          <div class="starter-grid">
+            ${STARTERS.map(s => `<button class="starter-btn" data-prompt="${escHtml(s.text)}"><span class="starter-idx">${s.idx}</span><span class="starter-txt">${escHtml(s.text)}</span></button>`).join("")}
+          </div>
+        </div>`;
+      return;
+    }
+
+    const prevTop = elTranscript.scrollTop;
+    const lastAssistantIdx = (() => {
+      for (let i = c.messages.length - 1; i >= 0; i--) if (c.messages[i].role === "assistant") return i;
+      return -1;
+    })();
+
+    elTranscript.innerHTML = c.messages.map((m, i) => {
+      const num = pad2(i + 1);
+      const isUser = m.role === "user";
+      const speaker = isUser ? `${num}. YOU` : `${num}. ORBIT/01`;
+      const isEditing = editingMsgId === m.id;
+      const isSpeaking = activeSpeechMsgId === m.id;
+
+      let bodyHtml = "";
+      if (isEditing) {
+        bodyHtml = `<textarea class="turn-edit-area" id="edit-box-${m.id}">${escHtml(m.content)}</textarea>
+          <div class="turn-edit-bar">
+            <button class="btn-micro orange save-edit-btn" data-id="${m.id}">SAVE &amp; RESEND</button>
+            <button class="btn-micro cancel-edit-btn">CANCEL</button>
+          </div>`;
+      } else {
+        const att = m.attachment ? `<div class="turn-attachment">FILE: ${escHtml(m.attachment.name)} (${m.attachment.size} B)</div>` : "";
+        if (isUser) {
+          bodyHtml = att + `<div>${escHtml(m.displayContent ?? m.content).replace(/\n/g, "<br>")}</div>`;
+        } else {
+          const cursor = m.streaming ? '<span class="streaming-cursor"></span>' : "";
+          const err = m.error ? `<div class="error-box"><span>ERROR: ${escHtml(m.error)}</span><button class="btn-micro orange retry-btn" data-id="${m.id}">RETRY</button></div>` : "";
+          bodyHtml = (m.content ? renderMarkdown(m.content) : (m.streaming ? '<span class="mono-label">SYNTHESIZING…</span>' : "")) + cursor + err;
+        }
+      }
+
+      const tools = isUser
+        ? `<button class="turn-tool edit-turn-btn" data-id="${m.id}">EDIT</button>`
+        : `<button class="turn-tool copy-turn-btn" data-id="${m.id}">COPY</button>
+           <button class="turn-tool speak-turn-btn${isSpeaking ? " speaking" : ""}" data-id="${m.id}">${isSpeaking ? "STOP" : "READ"}</button>
+           ${i === lastAssistantIdx ? `<button class="turn-tool regen-btn" data-id="${m.id}">REGEN</button>` : ""}`;
+
+      return `<article class="turn ${m.role}" data-msg-id="${m.id}">
+        <div class="turn-margin">
+          <div class="turn-speaker"><span class="tick"></span><span>${speaker}</span></div>
+          <div class="turn-time">${fmtTime(m.ts)}</div>
+          ${m.streaming ? "" : `<div class="turn-tools">${tools}</div>`}
+        </div>
+        <div class="turn-body">${bodyHtml}</div>
+      </article>`;
+    }).join("");
+
+    if (keepScroll) elTranscript.scrollTop = prevTop;
+    else elTranscript.scrollTop = elTranscript.scrollHeight;
+  }
+
+  function updateComposerEstimate() {
+    const val = elComposer.value || "";
+    const extra = pendingAttachment ? pendingAttachment.text.length : 0;
+    const total = val.length + extra;
+    $("composer-est").textContent = `${total} CHARS · ~${estTokens("x".repeat(total))} TOKENS`;
+  }
+
+  function renderAttachmentChip() {
+    if (!pendingAttachment) {
+      elAttachments.hidden = true;
+      elAttachments.innerHTML = "";
+    } else {
+      elAttachments.hidden = false;
+      elAttachments.innerHTML = `<span class="attach-chip"><span>FILE: ${escHtml(pendingAttachment.name)} (${pendingAttachment.size} B)</span><button class="icon-btn" id="btn-remove-attach" type="button" aria-label="Remove attachment">×</button></span>`;
+    }
+    updateComposerEstimate();
+  }
+
+  function setStreamingUI(active) {
+    $("btn-send").hidden = active;
+    $("btn-stop").hidden = !active;
+    elComposer.disabled = active;
+  }
+
+  async function runDemoStream(convo, assistantMsg, userPrompt, signal) {
+    const pName = PERSONAS[state.personaKey]?.name || "Custom";
+    const lower = userPrompt.toLowerCase();
+    let reply = "";
+
+    if (lower.includes("architecture") || lower.includes("plan")) {
+      reply = [
+        `### 4-Week Static Instrument Architecture (${pName})`,
+        "",
+        "1. **Week 1 — Grid & Data Contract**: Lock `localStorage` schema, semantic landmarks, and monochrome/accent tokens.",
+        "2. **Week 2 — Streaming Transport**: Implement `fetch` + `ReadableStream` SSE parser with `AbortController`.",
+        "3. **Week 3 — Editorial Tools**: Add safe Markdown parser, code copy hooks, and Markdown export.",
+        "4. **Week 4 — Accessibility & Audit**: Keyboard palette (`Cmd/Ctrl+K`), contrast checks, zero external requests.",
+        "",
+        "> Running in **DEMO MODE**. Add a Groq API key in **SETTINGS** for live `llama-3.3-70b-versatile` generation."
+      ].join("\n");
+    } else if (lower.includes("sse") || lower.includes("websocket") || lower.includes("debounce") || lower.includes("code") || lower.includes("javascript")) {
+      reply = [
+        `### Technical Reference (${pName})`,
+        "",
+        "For unidirectional LLM token streaming over HTTP, **SSE (`text/event-stream`)** outperforms WebSockets in simplicity, proxy compatibility, and stateless scaling.",
+        "",
+        "```js",
+        "export function debounce(fn, wait = 200) {",
+        "  let timer = null;",
+        "  return (...args) => {",
+        "    clearTimeout(timer);",
+        "    timer = setTimeout(() => fn(...args), wait);",
+        "  };",
+        "}",
+        "```",
+        "",
+        "- **Why closure works**: `timer` persists across invocations in the lexical scope.",
+        "- **Demo Notice**: Connect a Groq API key under **SETTINGS** to run live prompts against `api.groq.com`."
+      ].join("\n");
+    } else if (lower.includes("swiss") || lower.includes("typograph") || lower.includes("grid")) {
+      reply = [
+        "### Swiss Typographic Grids in Digital Instruments",
+        "",
+        "Swiss International Style relies on **asymmetric structure**, **mathematical proportion**, and **visible hierarchy** rather than ornament.",
+        "",
+        "- Hairline rules replace heavy drop shadows.",
+        "- Monospace indices anchor temporal and quantitative metadata.",
+        "- One warm signal accent (`#e84912`) directs action; one cool accent (`#1254e6`) marks verification.",
+        "",
+        "*Demo Mode active — paste your Groq key in Settings to unlock live inference.*"
+      ].join("\n");
+    } else {
+      const snippet = userPrompt.slice(0, 140).replace(/\n/g, " ");
+      reply = [
+        `### ORBIT/01 Demo Response · *${pName}*`,
+        "",
+        `Received inquiry: **"${snippet}${userPrompt.length > 140 ? "…" : ""}"**`,
+        "",
+        "Operating in local **DEMO MODE** (no API key configured). Here is a structured response simulating live SSE token delivery:",
+        "",
+        "- **Active Parameters**: Temperature `" + Number(state.temperature).toFixed(2) + "`, Top-P `" + Number(state.topP).toFixed(2) + "`, Max Tokens `" + state.maxTokens + "`.",
+        "- **Context Memory**: `" + (state.memory ? "ENABLED (full history)" : "ISOLATED (single turn)") + "`.",
+        "- **Next Step**: Open **SETTINGS** in the top bar and paste a Groq API key (`gsk_...`) to stream real responses from `" + state.model + "`."
+      ].join("\n");
+    }
+
+    const tokens = reply.match(/\S+\s*/g) || [reply];
+    for (let i = 0; i < tokens.length; i++) {
+      if (signal.aborted) break;
+      assistantMsg.content += tokens[i];
+      renderTranscript();
+      await new Promise(r => setTimeout(r, 18));
+    }
+  }
+
+  async function runGroqStream(convo, assistantMsg, signal) {
+    const historySource = convo.messages.slice(0, -1);
+    const msgsToSend = state.memory ? historySource : historySource.slice(-1);
+    const apiMessages = [
+      { role: "system", content: state.customPrompt || PERSONAS.analyst.prompt },
+      ...msgsToSend.map(m => ({ role: m.role, content: m.content }))
+    ];
+
+    const res = await fetch(GROQ_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + state.apiKey.trim()
+      },
+      body: JSON.stringify({
+        model: (state.model || "llama-3.3-70b-versatile").trim(),
+        messages: apiMessages,
+        temperature: Number(state.temperature),
+        top_p: Number(state.topP),
+        max_tokens: Number(state.maxTokens),
+        stream: true
+      }),
+      signal
+    });
+
+    if (!res.ok) {
+      let detail = `HTTP ${res.status}`;
+      try {
+        const errJson = await res.json();
+        if (errJson?.error?.message) detail += " — " + errJson.error.message;
+      } catch {}
+      throw new Error(detail);
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder("utf-8");
+    let buffer = "";
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line || !line.startsWith("data:")) continue;
+        const payload = line.slice(5).trim();
+        if (payload === "[DONE]") return;
+        try {
+          const parsed = JSON.parse(payload);
+          const delta = parsed?.choices?.[0]?.delta?.content;
+          if (delta) {
+            assistantMsg.content += delta;
+            renderTranscript();
+          }
+        } catch {}
+      }
+    }
+  }
+
+  async function triggerAssistantReply(convo, lastUserContent) {
+    if (streamingCtrl) streamingCtrl.abort();
+    streamingCtrl = new AbortController();
+    const signal = streamingCtrl.signal;
+
+    const assistantMsg = { id: uid(), role: "assistant", content: "", ts: Date.now(), streaming: true };
+    convo.messages.push(assistantMsg);
+    convo.updatedAt = Date.now();
+    setStreamingUI(true);
+    renderTranscript();
+    renderTOC();
+
+    try {
+      if ((state.apiKey || "").trim()) {
+        await runGroqStream(convo, assistantMsg, signal);
+      } else {
+        await runDemoStream(convo, assistantMsg, lastUserContent, signal);
+      }
+    } catch (err) {
+      if (err.name !== "AbortError") {
+        assistantMsg.error = err.message || "Request failed";
+      }
+    } finally {
+      assistantMsg.streaming = false;
+      assistantMsg.ts = Date.now();
+      convo.updatedAt = Date.now();
+      streamingCtrl = null;
+      setStreamingUI(false);
+      saveState();
+      renderTranscript();
+      renderTOC();
+    }
+  }
+
+  async function sendPrompt(overrideText) {
+    if (streamingCtrl) return;
+    const raw = (overrideText !== undefined ? overrideText : elComposer.value).trim();
+    if (!raw && !pendingAttachment) return;
+
+    const convo = activeConvo();
+    let payloadContent = raw;
+    let displayContent = raw;
+    let attMeta = null;
+
+    if (pendingAttachment && overrideText === undefined) {
+      attMeta = { name: pendingAttachment.name, size: pendingAttachment.size };
+      payloadContent = (raw ? raw + "\n\n" : "") + `[Attached File: ${pendingAttachment.name}]\n\`\`\`\n${pendingAttachment.text}\n\`\`\``;
+      displayContent = raw || `(Sent attached file: ${pendingAttachment.name})`;
+    }
+
+    if (convo.messages.length === 0 && convo.title.startsWith("Untitled")) {
+      convo.title = (displayContent || "New Inquiry").slice(0, 42) + (displayContent.length > 42 ? "…" : "");
+    }
+
+    convo.messages.push({
+      id: uid(),
+      role: "user",
+      content: payloadContent,
+      displayContent,
+      attachment: attMeta,
+      ts: Date.now()
+    });
+    convo.updatedAt = Date.now();
+
+    if (overrideText === undefined) {
+      elComposer.value = "";
+      elComposer.style.height = "";
+      pendingAttachment = null;
+      renderAttachmentChip();
+    }
+
+    saveState();
+    renderTOC();
+    renderTranscript();
+    await triggerAssistantReply(convo, payloadContent);
+  }
+
+  function createNewChat() {
+    if (streamingCtrl) streamingCtrl.abort();
+    const num = pad2(state.conversations.length + 1);
+    const c = { id: uid(), title: `Untitled Folio ${num}`, createdAt: Date.now(), updatedAt: Date.now(), messages: [] };
+    state.conversations.unshift(c);
+    state.activeId = c.id;
+    saveState();
+    renderTOC();
+    renderTranscript();
+    closeMobileDrawers();
+    elComposer.focus();
+  }
+
+  function deleteChat(id) {
+    if (state.conversations.length === 1) {
+      state.conversations[0].messages = [];
+      state.conversations[0].title = "Untitled Folio 01";
+      saveState();
+      renderTOC();
+      renderTranscript();
+      return;
+    }
+    state.conversations = state.conversations.filter(c => c.id !== id);
+    if (state.activeId === id) state.activeId = state.conversations[0].id;
+    saveState();
+    renderTOC();
+    renderTranscript();
+  }
+
+  function exportMarkdown() {
+    const c = activeConvo();
+    const lines = [
+      `# ${c.title}`,
+      `*Exported from ORBIT/01 on ${new Date().toISOString()}*`,
+      "",
+      "---",
+      ""
+    ];
+    c.messages.forEach((m, i) => {
+      lines.push(`### ${pad2(i + 1)}. ${m.role === "user" ? "YOU" : "ORBIT/01"} (${fmtTime(m.ts)})`);
+      lines.push("");
+      lines.push(m.displayContent || m.content);
+      lines.push("");
+    });
+    const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = c.title.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".md";
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("EXPORTED MARKDOWN");
+  }
+
+  function stopSpeech() {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    activeSpeechMsgId = null;
+    $("btn-stop-speech").hidden = true;
+    renderTranscript(true);
+  }
+
+  function toggleSpeak(msgId) {
+    if (!("speechSynthesis" in window)) { showToast("SPEECH SYNTHESIS UNSUPPORTED"); return; }
+    if (activeSpeechMsgId === msgId) { stopSpeech(); return; }
+    const c = activeConvo();
+    const msg = c.messages.find(m => m.id === msgId);
+    if (!msg) return;
+    window.speechSynthesis.cancel();
+    const plain = msg.content.replace(/```[\s\S]*?```/g, " Code block omitted. ").replace(/[#*_>`]/g, "");
+    const utter = new SpeechSynthesisUtterance(plain);
+    activeSpeechMsgId = msgId;
+    $("btn-stop-speech").hidden = false;
+    utter.onend = utter.onerror = () => {
+      activeSpeechMsgId = null;
+      $("btn-stop-speech").hidden = true;
+      renderTranscript(true);
+    };
+    renderTranscript(true);
+    window.speechSynthesis.speak(utter);
+  }
+
+  function toggleVoiceInput() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      $("voice-status").textContent = "UNSUPPORTED";
+      showToast("VOICE INPUT NOT SUPPORTED IN THIS BROWSER");
+      return;
+    }
+    if (isListening && recognition) {
+      recognition.stop();
+      return;
+    }
+    recognition = new SR();
+    recognition.lang = "en-US";
+    recognition.interimResults = false;
+    isListening = true;
+    $("btn-voice").classList.add("orange");
+    $("voice-status").textContent = "LISTENING…";
+
+    recognition.onresult = e => {
+      const txt = Array.from(e.results).map(r => r[0].transcript).join(" ");
+      elComposer.value = (elComposer.value ? elComposer.value + " " : "") + txt;
+      updateComposerEstimate();
+    };
+    recognition.onerror = () => showToast("VOICE RECOGNITION ERROR");
+    recognition.onend = () => {
+      isListening = false;
+      $("btn-voice").classList.remove("orange");
+      $("voice-status").textContent = "READY";
+    };
+    recognition.start();
+  }
+
+  function closeMobileDrawers() {
+    $("rail-left").classList.remove("open");
+    $("rail-right").classList.remove("open");
+    $("drawer-scrim").classList.remove("open");
+  }
+
+  function openSettings() {
+    $("cfg-api-key").value = state.apiKey || "";
+    $("cfg-model").value = state.model || "llama-3.3-70b-versatile";
+    $("settings-modal").classList.add("open");
+    $("cfg-api-key").focus();
+  }
+
+  function openRename(id) {
+    const c = state.conversations.find(x => x.id === id);
+    if (!c) return;
+    renameTargetId = id;
+    $("rename-input").value = c.title;
+    $("rename-modal").classList.add("open");
+    $("rename-input").focus();
+    $("rename-input").select();
+  }
+
+  const COMMANDS = [
+    { label: "New Folio (Conversation)", key: "NEW", run: () => createNewChat() },
+    { label: "Focus Search Archive", key: "/", run: () => { $("rail-left").classList.add("open"); elTocSearch.focus(); } },
+    { label: "Focus Composer Tray", key: "TYPE", run: () => elComposer.focus() },
+    { label: "Open Instrument Settings (API Key / Model)", key: "CFG", run: () => openSettings() },
+    { label: "Toggle Paper / Ink Theme", key: "THEME", run: () => toggleTheme() },
+    { label: "Export Active Folio as Markdown", key: ".MD", run: () => exportMarkdown() },
+    { label: "Clear Active Folio Turns", key: "CLR", run: () => clearActiveChat() },
+    { label: "Toggle Context Memory", key: "MEM", run: () => { state.memory = !state.memory; saveState(); syncChrome(); } }
+  ];
+
+  function renderCmdList() {
+    const q = ($("cmd-input").value || "").trim().toLowerCase();
+    const filtered = COMMANDS.filter(c => c.label.toLowerCase().includes(q));
+    if (cmdSelectedIdx >= filtered.length) cmdSelectedIdx = 0;
+    $("cmd-list").innerHTML = filtered.map((c, i) =>
+      `<button class="cmd-item${i === cmdSelectedIdx ? " selected" : ""}" data-idx="${i}" type="button"><span>${escHtml(c.label)}</span><span class="cmd-key">${c.key}</span></button>`
+    ).join("") || `<div style="padding:14px;font-family:var(--mono);font-size:11px;color:var(--ink-faint)">NO MATCHING COMMANDS</div>`;
+  }
+
+  function openCmdPalette() {
+    $("cmd-input").value = "";
+    cmdSelectedIdx = 0;
+    $("cmd-modal").classList.add("open");
+    renderCmdList();
+    $("cmd-input").focus();
+  }
+
+  function toggleTheme() {
+    state.theme = state.theme === "ink" ? "paper" : "ink";
+    saveState();
+    syncChrome();
+  }
+
+  function clearActiveChat() {
+    const c = activeConvo();
+    c.messages = [];
+    c.updatedAt = Date.now();
+    saveState();
+    renderTOC();
+    renderTranscript();
+  }
+
+  elPersonaSelect.innerHTML = Object.entries(PERSONAS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join("");
+
+  $("btn-theme").addEventListener("click", toggleTheme);
+  $("btn-settings").addEventListener("click", openSettings);
+  $("btn-insp-settings").addEventListener("click", openSettings);
+  $("btn-close-settings").addEventListener("click", () => $("settings-modal").classList.remove("open"));
+  $("btn-cancel-settings").addEventListener("click", () => $("settings-modal").classList.remove("open"));
+  $("btn-toggle-key").addEventListener("click", () => {
+    const inp = $("cfg-api-key");
+    const show = inp.type === "password";
+    inp.type = show ? "text" : "password";
+    $("btn-toggle-key").textContent = show ? "HIDE" : "SHOW";
+  });
+  $("btn-save-settings").addEventListener("click", () => {
+    state.apiKey = $("cfg-api-key").value.trim();
+    state.model = $("cfg-model").value.trim() || "llama-3.3-70b-versatile";
+    saveState();
+    syncChrome();
+    $("settings-modal").classList.remove("open");
+    showToast(state.apiKey ? "LIVE GROQ MODE ARMED" : "DEMO MODE ACTIVE");
+  });
+  $("btn-clear-key").addEventListener("click", () => {
+    $("cfg-api-key").value = "";
+    state.apiKey = "";
+    saveState();
+    syncChrome();
+    showToast("API KEY CLEARED — DEMO MODE");
+  });
+
+  $("btn-new-chat").addEventListener("click", createNewChat);
+  $("btn-export-md").addEventListener("click", exportMarkdown);
+  $("btn-clear-chat").addEventListener("click", clearActiveChat);
+  $("btn-rename-chat").addEventListener("click", () => openRename(state.activeId));
+  $("btn-close-rename").addEventListener("click", () => $("rename-modal").classList.remove("open"));
+  $("btn-save-rename").addEventListener("click", () => {
+    const val = $("rename-input").value.trim();
+    const c = state.conversations.find(x => x.id === renameTargetId);
+    if (c && val) { c.title = val; saveState(); renderTOC(); renderTranscript(true); }
+    $("rename-modal").classList.remove("open");
+  });
+  $("rename-input").addEventListener("keydown", e => { if (e.key === "Enter") $("btn-save-rename").click(); });
+
+  elTocSearch.addEventListener("input", renderTOC);
+  elTocList.addEventListener("click", e => {
+    const delBtn = e.target.closest(".toc-del");
+    if (delBtn) { e.stopPropagation(); deleteChat(delBtn.dataset.id); return; }
+    const renBtn = e.target.closest(".toc-ren");
+    if (renBtn) { e.stopPropagation(); openRename(renBtn.dataset.id); return; }
+    const item = e.target.closest(".toc-item");
+    if (item) {
+      if (streamingCtrl) streamingCtrl.abort();
+      state.activeId = item.dataset.id;
+      saveState();
+      renderTOC();
+      renderTranscript();
+      closeMobileDrawers();
+    }
+  });
+  elTocList.addEventListener("keydown", e => {
+    if (e.key === "Enter") e.target.closest(".toc-item")?.click();
+  });
+
+  elPersonaSelect.addEventListener("change", () => {
+    state.personaKey = elPersonaSelect.value;
+    if (state.personaKey !== "custom") {
+      state.customPrompt = PERSONAS[state.personaKey].prompt;
+    }
+    saveState();
+    syncChrome();
+    renderTranscript(true);
+  });
+  elSysPrompt.addEventListener("input", () => {
+    state.personaKey = "custom";
+    state.customPrompt = elSysPrompt.value;
+    saveState();
+    syncChrome();
+  });
+  $("rng-temp").addEventListener("input", e => { state.temperature = +e.target.value; saveState(); syncChrome(); });
+  $("rng-topp").addEventListener("input", e => { state.topP = +e.target.value; saveState(); syncChrome(); });
+  $("rng-max").addEventListener("input", e => { state.maxTokens = +e.target.value; saveState(); syncChrome(); });
+  $("btn-memory").addEventListener("click", () => { state.memory = !state.memory; saveState(); syncChrome(); });
+
+  elComposer.addEventListener("input", () => {
+    elComposer.style.height = "auto";
+    elComposer.style.height = Math.min(elComposer.scrollHeight, 200) + "px";
+    updateComposerEstimate();
+  });
+  elComposer.addEventListener("keydown", e => {
+    if ((e.key === "Enter" && !e.shiftKey) || (e.key === "Enter" && (e.metaKey || e.ctrlKey))) {
+      e.preventDefault();
+      sendPrompt();
+    }
+  });
+  $("btn-send").addEventListener("click", () => sendPrompt());
+  $("btn-stop").addEventListener("click", () => { if (streamingCtrl) streamingCtrl.abort(); });
+
+  $("btn-attach").addEventListener("click", () => $("file-input").click());
+  $("file-input").addEventListener("change", e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 250000) { showToast("FILE TOO LARGE (MAX 250KB)"); e.target.value = ""; return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      pendingAttachment = { name: file.name, size: file.size, text: String(reader.result || "") };
+      renderAttachmentChip();
+      showToast("ATTACHED " + file.name);
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  });
+  elAttachments.addEventListener("click", e => {
+    if (e.target.closest("#btn-remove-attach")) { pendingAttachment = null; renderAttachmentChip(); }
+  });
+
+  $("btn-voice").addEventListener("click", toggleVoiceInput);
+  $("btn-stop-speech").addEventListener("click", stopSpeech);
+
+  elTranscript.addEventListener("click", e => {
+    const starter = e.target.closest(".starter-btn");
+    if (starter) { sendPrompt(starter.dataset.prompt); return; }
+
+    const copyCode = e.target.closest(".copy-code-btn");
+    if (copyCode) {
+      const code = copyCode.closest(".code-block")?.querySelector("pre code")?.textContent || "";
+      navigator.clipboard?.writeText(code).then(() => {
+        copyCode.textContent = "COPIED";
+        setTimeout(() => { copyCode.textContent = "COPY"; }, 1400);
+      });
+      return;
+    }
+
+    const copyTurn = e.target.closest(".copy-turn-btn");
+    if (copyTurn) {
+      const m = activeConvo().messages.find(x => x.id === copyTurn.dataset.id);
+      if (m) navigator.clipboard?.writeText(m.content).then(() => showToast("TURN COPIED"));
+      return;
+    }
+
+    const speakBtn = e.target.closest(".speak-turn-btn");
+    if (speakBtn) { toggleSpeak(speakBtn.dataset.id); return; }
+
+    const regenBtn = e.target.closest(".regen-btn");
+    if (regenBtn && !streamingCtrl) {
+      const c = activeConvo();
+      const idx = c.messages.findIndex(x => x.id === regenBtn.dataset.id);
+      if (idx > 0) {
+        c.messages = c.messages.slice(0, idx);
+        const lastUser = [...c.messages].reverse().find(x => x.role === "user");
+        triggerAssistantReply(c, lastUser ? lastUser.content : "");
+      }
+      return;
+    }
+
+    const retryBtn = e.target.closest(".retry-btn");
+    if (retryBtn && !streamingCtrl) {
+      const c = activeConvo();
+      const idx = c.messages.findIndex(x => x.id === retryBtn.dataset.id);
+      if (idx > -1) {
+        c.messages = c.messages.slice(0, idx);
+        const lastUser = [...c.messages].reverse().find(x => x.role === "user");
+        triggerAssistantReply(c, lastUser ? lastUser.content : "");
+      }
+      return;
+    }
+
+    const editBtn = e.target.closest(".edit-turn-btn");
+    if (editBtn && !streamingCtrl) {
+      editingMsgId = editBtn.dataset.id;
+      renderTranscript(true);
+      $("edit-box-" + editingMsgId)?.focus();
+      return;
+    }
+
+    if (e.target.closest(".cancel-edit-btn")) {
+      editingMsgId = null;
+      renderTranscript(true);
+      return;
+    }
+
+    const saveEdit = e.target.closest(".save-edit-btn");
+    if (saveEdit) {
+      const id = saveEdit.dataset.id;
+      const box = $("edit-box-" + id);
+      const newTxt = (box?.value || "").trim();
+      if (!newTxt) return;
+      const c = activeConvo();
+      const idx = c.messages.findIndex(x => x.id === id);
+      if (idx > -1) {
+        c.messages[idx].content = newTxt;
+        c.messages[idx].displayContent = newTxt;
+        c.messages[idx].ts = Date.now();
+        c.messages = c.messages.slice(0, idx + 1);
+        editingMsgId = null;
+        saveState();
+        renderTranscript();
+        triggerAssistantReply(c, newTxt);
+      }
+    }
+  });
+
+  $("btn-cmd").addEventListener("click", openCmdPalette);
+  $("btn-close-cmd").addEventListener("click", () => $("cmd-modal").classList.remove("open"));
+  $("cmd-input").addEventListener("input", () => { cmdSelectedIdx = 0; renderCmdList(); });
+  $("cmd-input").addEventListener("keydown", e => {
+    const q = ($("cmd-input").value || "").trim().toLowerCase();
+    const filtered = COMMANDS.filter(c => c.label.toLowerCase().includes(q));
+    if (e.key === "ArrowDown") { e.preventDefault(); cmdSelectedIdx = Math.min(cmdSelectedIdx + 1, Math.max(0, filtered.length - 1)); renderCmdList(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); cmdSelectedIdx = Math.max(cmdSelectedIdx - 1, 0); renderCmdList(); }
+    else if (e.key === "Enter" && filtered[cmdSelectedIdx]) {
+      e.preventDefault();
+      $("cmd-modal").classList.remove("open");
+      filtered[cmdSelectedIdx].run();
+    }
+  });
+  $("cmd-list").addEventListener("click", e => {
+    const item = e.target.closest(".cmd-item");
+    if (!item) return;
+    const q = ($("cmd-input").value || "").trim().toLowerCase();
+    const filtered = COMMANDS.filter(c => c.label.toLowerCase().includes(q));
+    const cmd = filtered[+item.dataset.idx];
+    if (cmd) { $("cmd-modal").classList.remove("open"); cmd.run(); }
+  });
+
+  document.addEventListener("keydown", e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      const modal = $("cmd-modal");
+      if (modal.classList.contains("open")) modal.classList.remove("open");
+      else openCmdPalette();
+    } else if (e.key === "Escape") {
+      $("settings-modal").classList.remove("open");
+      $("cmd-modal").classList.remove("open");
+      $("rename-modal").classList.remove("open");
+      closeMobileDrawers();
+    }
+  });
+
+  $("btn-open-left").addEventListener("click", () => {
+    $("rail-right").classList.remove("open");
+    $("rail-left").classList.toggle("open");
+    $("drawer-scrim").classList.toggle("open", $("rail-left").classList.contains("open"));
+  });
+  $("btn-open-right").addEventListener("click", () => {
+    $("rail-left").classList.remove("open");
+    $("rail-right").classList.toggle("open");
+    $("drawer-scrim").classList.toggle("open", $("rail-right").classList.contains("open"));
+  });
+  $("drawer-scrim").addEventListener("click", closeMobileDrawers);
+
+  ["settings-modal", "cmd-modal", "rename-modal"].forEach(id => {
+    $(id).addEventListener("click", e => { if (e.target.id === id) $(id).classList.remove("open"); });
+  });
+
+  syncChrome();
+  renderTOC();
+  renderTranscript();
+  updateComposerEstimate();
+})();
+</script>
+</body>
+</html>
